@@ -163,6 +163,7 @@ main{padding:4px 8px 84px}main:has(.phbar){padding-bottom:152px}#till{padding:10
 .tp i{flex:1 0 auto}}
 @media(min-width:900px) and (min-height:481px){#till,#cust{min-height:calc(100vh/var(--z,1) - 156px);min-height:calc(100dvh/var(--z,1) - 156px)}}
 #me{background:var(--beer);color:var(--ink);padding:4px 14px;font-weight:700;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp[data-alt]::after{content:attr(data-alt);display:block;font-size:15px;font-weight:400;color:var(--mute)}
 #login{display:none}.lock #login{display:grid;place-items:start center;min-height:100vh;min-height:100dvh;padding:16px 12px}.lock header,.lock main{display:none!important}
 .lg{background:var(--panel);border-radius:18px;padding:18px;width:100%;max-width:400px;margin:auto}.lg h1{font-size:28px;margin-bottom:12px}.lg label{display:block;font-weight:600}.lg input{width:100%;margin-top:4px}
 .lg .nm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.lg .nm button{font-weight:600}.lg .nm button[aria-pressed=true]{background:var(--ink);color:#fff}
@@ -271,7 +272,15 @@ function save(act,type,data){const e={id:uid(),t:lastT=Math.max(lastT+1,Date.now
 const when=e=>e.at||e.t;let wrote=[],takenAt=0;
 /* taken = when the item left the shelf, if the row was written again later. Only the stock uses it. */
 let D={};
-const shown=p=>!also(p.name)||openOf(p.id).length>0||p.bal>0,same_=n=>[...D.people.values()].find(p=>p.name.toLowerCase()===n.toLowerCase());
+const shown=p=>!also(p.name)||openOf(p.id).length>0||p.bal>0,exact=n=>[...D.people.values()].find(p=>ck(p.name)===ck(n));
+/* Other spellings of someone, from "Same person? Yes" in the tab. */
+const alts=n=>(AU.people||[]).find(x=>ck(x.n)===ck(n))?.a||[],mainOf=n=>{const x=(AU.people||[]).find(x=>x.a?.some(a=>ck(a)===ck(n)));return x&&exact(x.n)},same_=n=>mainOf(n)||exact(n);
+/* Names that may be the same person: one is only the first name, or the start of the other ("Mike C"), or one letter differs. */
+const near=(x,y)=>{if(x===y)return true;const a=x.split(' '),c=y.split(' ');if(a[0]===c[0]&&(a.length<2||c.length<2||a[1].startsWith(c[1].replace('.',''))||c[1].startsWith(a[1].replace('.',''))))return true;
+ if(Math.min(x.length,y.length)<4||Math.abs(x.length-y.length)>1)return false;let i=0;while(x[i]===y[i])i++;let j=0;while(j<Math.min(x.length,y.length)-i&&x[x.length-1-j]===y[y.length-1-j])j++;return Math.max(x.length,y.length)-i-j<2};
+const like=n=>[...D.people.values()].filter(p=>p.id!=='w'&&!p.tourist&&shown(p)&&[p.name,...alts(p.name)].some(x=>near(ck(x),ck(n)))).slice(0,4),asks=(n,lg)=>{const L=like(n);if(L.length)S.like={n,lg,ids:L.map(p=>p.id)};return L.length>0};
+const likeBox=()=>{const L=S.like.ids.map(who).filter(Boolean),n=esc(S.like.n);return `<div class="msg" role="alert">${L.length===1?`Is ${n} the same person as ${esc(L[0].name)}?`:`Is ${n} one of these?`}<div class="row" style="margin-top:10px">${L.map(c=>b('likeyes',c.id,'Yes, '+esc(c.name),'go')).join('')}${b('likeno','','No, new person')}${b('likestop','','Cancel')}</div></div>`};
+const isIn=(p,n)=>ck(p.name)===ck(n)?p.name+' is already in the list. Use that one, or add a last name.':n+' is '+p.name+' in the list. Tap '+p.name+'.';
 function derive(){const dead=new Set();for(let i=EV.length-1;i>=0;i--){const e=EV[i];if(e.type==='void'&&!dead.has(e.id))e.refs.forEach(r=>dead.add(r))}
  const live=EV.filter(e=>!dead.has(e.id)),list=items(live),paid=new Set();live.forEach(e=>e.type==='pay'&&e.refs.forEach(r=>paid.add(r)));
  const people=new Map();live.forEach(e=>{if(e.type==='customer')people.set(e.id,{id:e.id,name:e.name,tourist:!!e.tourist,made:e.t,prev:'',bal:0,seen:e.seed?0:e.t,last:null})});
@@ -341,7 +350,7 @@ function staffList(){const P=[...D.people.values()].filter(p=>p.crew),m=e=>new D
 
 /* A beer card has its own price, so today's discount never counts on it. 100% = everything is free, so no card. Less than that = ask first.
    Returns true when the card must wait. again_ is run if the answer is yes. The staff price is not such a discount. */
-let meWas=false,moreWas=false,phcWas=false,goTo='',spot='',spots={},asked=null,cardOk=false;
+let likeWas=null,meWas=false,moreWas=false,phcWas=false,goTo='',spot='',spots={},asked=null,cardOk=false;
 /* Cash is never saved at the first tap. The yellow line says what it is, and only a tap on the line saves it. Any other tap, or a new amount, means no. */
 const sure=(text,go)=>{S.ask={text,go,sure:true}};
 document.addEventListener('input',e=>{if(S.ask?.sure&&['ca','cn','pn','pa','cc'].includes(e.target.id)){S.ask=null;document.querySelector('.sure')?.remove()}});
@@ -457,8 +466,8 @@ const A={
  quick(){freshQuick();A.open('w')},
  tourist(){const n=[...D.people.values()].filter(p=>p.tourist&&today(p.seen)).length+1;A.open(save(uid(),'customer',{name:'Tourist '+n,tourist:true}).id)},
  new(){const n=$('q').value.trim().slice(0,30);if(!n){S.msg='Type the name in the box first, then tap New.';return}
-  const same=same_(n);if(same){S.msg=same.name+' is already in the list. Use that one, or add a last name.';return}
-  A.open(save(uid(),'customer',{name:n}).id)},
+  const same=same_(n);if(same){S.msg=isIn(same,n);return}
+  if(asks(n,false))return;A.open(save(uid(),'customer',{name:n}).id)},
  lv(v){S.lv=v;S.sel=[];S.dept='Most sold';S.vp=null},
  lgpick(v){S.lg=v},
  lgopen(){S.lgOn=true;S.lg='';S.multi=false;S.sel=[]},
@@ -470,8 +479,11 @@ const A={
   if(tonight()?.id!==x.id)save(uid(),'setting',{key:'night',value:{day:day(Date.now()),kind:x.kind,id:x.id}});S.lgOn=false;S.lg='';S.msg='✓ '+x.n+(on?' it is.':' is started.')+' Tap the names as they pay.'},
  join(v){arrived(v,arrive(uid(),v))},
  newplayer(){const n=$('q').value.trim().slice(0,30);if(!n){S.msg='Type the name in the box first, then tap New.';return}
-  const same=same_(n);if(same&&same.member==='off'&&!fees().some(l=>l.cust===same.id)){A.join(same.id);return}if(same){S.msg=same.name+' is already in the list. Use that one, or add a last name.';return}
-  const a=uid(),c=save(a,'customer',{name:n});arrived(c.id,arrive(a,c.id))},
+  const same=same_(n);if(same&&same.member==='off'&&!fees().some(l=>l.cust===same.id)){A.join(same.id);return}if(same){S.msg=isIn(same,n);return}
+  if(asks(n,true))return;const a=uid(),c=save(a,'customer',{name:n});arrived(c.id,arrive(a,c.id))},
+ likeyes(v){const w=likeWas,c=w&&who(v);if(!c)return;if(!w.lg){A.open(v);return}if(fees().some(l=>l.cust===v)){S.msg=c.name+' is already on the league list.';return}A.join(v)},
+ likeno(){const w=likeWas;if(!w)return;const a=uid(),c=save(a,'customer',{name:w.n});if(w.lg)arrived(c.id,arrive(a,c.id));else A.open(c.id)},
+ likestop(){},
  mempay(v){A.mem(v,'payout')},
  mem(v,to){const l=fees().find(l=>l.cust===v),p=l&&feePay(l);if(!l||D.paid.has(l.id)&&!p)return;const a=uid(),old=l.price;save(a,'void',{refs:p?[l.id,p.id]:[l.id]});save(a,'member',{cust:v,value:to||l.item!=='league'});
   if(!p){put(a,v,feeFor(who(v)),1,false);return}const n=arrive(a,v),d=n.price-old;S.msg=who(v).name+(who(v).member==='payout'?' pays 100 ฿, all to the payout. ':' is a '+(who(v).member?'member':'guest')+'. ')+(d>0?'Take '+baht(d)+' more.':'Give back '+baht(-d)+'.')},
@@ -1012,18 +1024,18 @@ function draw(){if(PHONE.matches)spots[spot]=scrollY;const c=who(S.cur),f=docume
  $('tools').innerHTML=b('undo','','Undo','',lastAct()?'':'disabled')+b('day','','Today','',`aria-pressed="${S.view==='day'}"`)+b('list','','Receipts'+(D.flags.size?' ⚑ '+D.flags.size:''),'',`aria-pressed="${S.view==='list'}"`)+b('shop','','Stock'+(lows().length?' ⚠ '+lows().length:''),'',`aria-pressed="${S.view==='shop'}"`)+b('cash','','Cash','',`aria-pressed="${S.view==='cash'}"`)+b('cust','','Customer screen','',`aria-pressed="${S.custOn}"`);
  $('me').textContent=AU.name||'';$('fronts').innerHTML=Object.keys(F).map(k=>b('front',k,F[k],'',`aria-pressed="${S.front===k}"`)).join('')+(S.front==='d'?lkBtn():'');
  const tabs=[...D.people.values()].filter(p=>p.id!=='w'&&isTab(p.id)).sort((x,y)=>tabStart(x.id)-tabStart(y.id));
- $('till').innerHTML=(saveError?`<div class="msg bad" role="alert">${esc(saveError)}</div>`:'')+(S.view||!tabs.length||S.front==='d'?'':`<div class="row tabs"><span>Open tabs</span>${tabs.map(p=>b('open',p.id,esc(p.name)+' '+tabSum(p.id)+(tabAge(p.id)?`<small class="warn">${tabAge(p.id)}</small>`:''),'',`aria-pressed="${p.id===S.cur}"`)).join('')}</div>`)+(S.ask?.sure?`<div class="msg sure" role="alert">${b('sureyes','',esc(S.ask.text)+'<small>Tap here to confirm. It is not saved yet.</small>')}${b('sureno','','Cancel')}</div>`:S.ask?`<div class="msg" role="alert">${esc(S.ask.text)}<div class="row" style="margin-top:10px">${b('cardyes','','Yes, add the card','go')}${b('cardno','','No')}</div></div>`:'')+(S.me?`<div class="msg"><b>${esc(AU.name)}</b> is logged in until 04:00.<div class="row" style="margin-top:10px">${b('logout','','Log out','go')}${b('stay','','Stay')}</div></div>`:'')+(S.msg?`<div class="msg" role="status">${esc(S.msg)}</div>`:'')
+ $('till').innerHTML=(saveError?`<div class="msg bad" role="alert">${esc(saveError)}</div>`:'')+(S.view||!tabs.length||S.front==='d'?'':`<div class="row tabs"><span>Open tabs</span>${tabs.map(p=>b('open',p.id,esc(p.name)+' '+tabSum(p.id)+(tabAge(p.id)?`<small class="warn">${tabAge(p.id)}</small>`:''),'',`aria-pressed="${p.id===S.cur}"`)).join('')}</div>`)+(S.ask?.sure?`<div class="msg sure" role="alert">${b('sureyes','',esc(S.ask.text)+'<small>Tap here to confirm. It is not saved yet.</small>')}${b('sureno','','Cancel')}</div>`:S.ask?`<div class="msg" role="alert">${esc(S.ask.text)}<div class="row" style="margin-top:10px">${b('cardyes','','Yes, add the card','go')}${b('cardno','','No')}</div></div>`:'')+(S.me?`<div class="msg"><b>${esc(AU.name)}</b> is logged in until 04:00.<div class="row" style="margin-top:10px">${b('logout','','Log out','go')}${b('stay','','Stay')}</div></div>`:'')+(S.like?likeBox():'')+(S.msg?`<div class="msg" role="status">${esc(S.msg)}</div>`:'')
   +(S.view==='link'?linkPage():S.view==='receipt'?receipt():S.view==='pay1'?pay1():S.view==='fix'?fix():S.view==='list'?list():S.view==='shop'?shop():S.view==='cash'?cash():S.view==='day'?report():S.view==='people'?people():c?order(c):S.front==='d'?leagueNight():S.front==='b'?board():people());
  $('main').className=S.custOn?'two':'';$('cust').hidden=!S.custOn;cust();phone();fit();if(S.fr)frPaint();if(!PHONE.matches)document.querySelector('.sure')?.scrollIntoView({block:'center'});
  {const k=document.querySelector('.cats [aria-pressed=true]');if(k)k.parentElement.scrollLeft=k.offsetLeft-k.parentElement.offsetLeft-60}
  if(fa)[...document.querySelectorAll('[data-a]')].find(e=>e.dataset.a===fa&&e.dataset.v===fv)?.focus({preventScroll:true});
  if(PHONE.matches)place()}
-function run(fn){if(!inNow()){gate();return}S.msg='';meWas=S.me;S.me=false;moreWas=S.more;phcWas=S.phc;S.more=S.phc=false;asked=S.ask;S.ask=null;wrote=[];try{fn();closeFree()}catch(e){wrote.forEach(id=>localStorage.removeItem(KEY+id));load();saveError='NOT SAVED. '+(e.name==='QuotaExceededError'?'The device is full.':e.message)+' Write this sale down.'}draw();sync()}
+function run(fn){if(!inNow()){gate();return}S.msg='';meWas=S.me;S.me=false;likeWas=S.like;S.like=null;moreWas=S.more;phcWas=S.phc;S.more=S.phc=false;asked=S.ask;S.ask=null;wrote=[];try{fn();closeFree()}catch(e){wrote.forEach(id=>localStorage.removeItem(KEY+id));load();saveError='NOT SAVED. '+(e.name==='QuotaExceededError'?'The device is full.':e.message)+' Write this sale down.'}draw();sync()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t)run(()=>A[t.dataset.a](t.dataset.v))});
 document.addEventListener('change',e=>{const sv=e.target.dataset.stock;if(sv)run(()=>{const raw=e.target.value,n=Number(raw);if(raw===''||!Number.isInteger(n)||n<0||n>9999){S.msg='Type a whole number.';return}if(n===left0(sv))return;save(uid(),'stock',{v:sv,set:n});S.msg=VAR[sv].label+': '+n+' in stock.'});
  if(e.target.dataset.n!=null)run(()=>change(+e.target.dataset.n,Number(e.target.value)))});
 document.addEventListener('input',e=>{if(e.target.id==='find'){S.find=e.target.value;$('sell').innerHTML=sell(sellTo());fit();return}
- if(e.target.id==='q'){const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.pp').forEach(x=>x.hidden=!x.firstChild.textContent.toLowerCase().includes(q))}});
+ if(e.target.id==='q'){const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.pp').forEach(x=>{const n=x.firstChild.textContent,hit=n.toLowerCase().includes(q),alt=!hit&&q?alts(n).find(a=>a.toLowerCase().includes(q)):'';x.hidden=!hit&&!alt;if(alt)x.dataset.alt='= '+alt;else delete x.dataset.alt})}});
 addEventListener('storage',()=>{load();picLoad();if(S.fx&&D.dead.has(S.fx.id)){S.fx=null;S.view='list'}if(S.cur&&!who(S.cur))home();draw()});
 /* ===== LOG IN =====
    Name and PIN once a day. A script on the sheet's side checks the PIN; this page never knows the right one.
