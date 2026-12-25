@@ -437,7 +437,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#
 const F={d:'League night',a:'By customer',b:'Who is here',c:'By drink'};
 const PHONE=matchMedia('(max-width:600px),(max-height:480px) and (max-width:950px)');
 /* A phone is for walking around and taking orders, so it opens on the customers. A tablet opens on League night. */
-const fresh=()=>({cm:'out',lg:'',lgOn:false,front:PHONE.matches?'a':'d',lv:'list',multi:false,only:'all',perDrink:[],got:[],cs:[],csAct:'',sel:[],pn:'',cur:null,view:'',pick:false,pay:false,use:true,paper:false,dept:'Most sold',find:'',vp:null,edit:null,stk:'bar',sk:'',nf:null,pd:null,fr:null,form:null,dl:{},dlOn:false,msg:'',thanks:null,custOn:true,wipe:false,dc:false});let S=fresh();
+const fresh=()=>({cm:'out',lg:'',lgOn:false,front:'a',lv:'list',multi:false,only:'all',perDrink:[],got:[],cs:[],csAct:'',sel:[],pn:'',cur:null,view:'',pick:false,pay:false,use:true,paper:false,dept:'Most sold',find:'',vp:null,edit:null,stk:'bar',sk:'',nf:null,pd:null,fr:null,form:null,dl:{},dlOn:false,msg:'',thanks:null,custOn:true,wipe:false,dc:false});let S=fresh();
 const baht=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('en-US')+' ฿',num=q=>{const w=Math.floor(q/4),f=['','¼','½','¾'][q%4];return (w||!f?w:'')+f},left=q=>num(q)+(q<=4&&q>0?' stamp':' stamps')+' left';
 const b=(a,v,t,c='',x='')=>`<button data-a="${a}" data-v="${esc(v)}" class="${c}" ${x}>${t}</button>`;
 const info=c=>{return [c.bal?left(c.bal):'No card',isTab(c.id)?'Tab '+tabSum(c.id)+(tabAge(c.id)?' <span class="warn">'+tabAge(c.id)+'</span>':''):'',cardUnpaid(c.id)?'<span class="warn">Card not paid</span>':''].filter(Boolean).join('<br>')};
