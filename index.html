@@ -162,6 +162,9 @@ main{padding:4px 8px 84px}main:has(.phbar){padding-bottom:152px}#till{padding:10
 @media(min-width:951px),(min-width:601px) and (min-height:481px){header,main,.lg{zoom:var(--z,1)}header,main{max-width:1500px}.fs{zoom:calc(1/var(--z,1))}.oh{gap:7px}.oh button{padding-left:9px;padding-right:9px}
 .tp i{flex:1 0 auto}}
 @media(min-width:900px) and (min-height:481px){#till,#cust{min-height:calc(100vh/var(--z,1) - 156px);min-height:calc(100dvh/var(--z,1) - 156px)}}
+#sy{white-space:nowrap}#sy.new{background:var(--beer);color:var(--ink)}
+@media(max-width:600px),(max-height:480px) and (max-width:950px){#sy{padding:4px 10px;font-size:15px}}
+@media(max-width:480px){header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 #me{background:var(--beer);color:var(--ink);padding:4px 14px;font-weight:700;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pp[data-alt]::after{content:attr(data-alt);display:block;font-size:15px;font-weight:400;color:var(--mute)}
 #login{display:none}.lock #login{display:grid;place-items:start center;min-height:100vh;min-height:100dvh;padding:16px 12px}.lock header,.lock main{display:none!important}
@@ -174,7 +177,7 @@ main{padding:4px 8px 84px}main:has(.phbar){padding-bottom:152px}#till{padding:10
 <body class="lock">
 <section id="login" aria-label="Log in"></section>
 <header>
-<div class="row"><h1>SDG Till</h1><span class="test">TEST</span><button data-a="me" id="me"></button><span class="sp"></span><span id="tools" class="row"></span></div>
+<div class="row"><h1>SDG Till</h1><span class="test">TEST</span><button data-a="me" id="me"></button><button data-a="sync" id="sy">Sync</button><span class="sp"></span><span id="tools" class="row"></span></div>
 <div id="fronts"></div>
 <nav id="ph" aria-label="Menu"></nav>
 </header>
@@ -1059,7 +1062,7 @@ function fit(){const g=document.querySelector('.ord #sell>.grid'),m=$('main');if
 addEventListener('resize',()=>fit());
 function draw(){if(PHONE.matches)spots[spot]=scrollY;const c=who(S.cur),f=document.activeElement?.dataset,fa=f?.a,fv=f?.v;
  $('tools').innerHTML=b('undo','','Undo','',lastAct()?'':'disabled')+b('day','','Today','',`aria-pressed="${S.view==='day'}"`)+b('list','','Receipts'+(D.flags.size?' ⚑ '+D.flags.size:''),'',`aria-pressed="${S.view==='list'}"`)+b('shop','','Stock'+(lows().length?' ⚠ '+lows().length:''),'',`aria-pressed="${S.view==='shop'}"`)+b('cash','','Cash','',`aria-pressed="${S.view==='cash'}"`)+b('cust','','Customer screen','',`aria-pressed="${S.custOn}"`);
- $('me').textContent=AU.name||'';$('fronts').innerHTML=Object.keys(F).map(k=>b('front',k,F[k],'',`aria-pressed="${S.front===k}"`)).join('')+(S.front==='d'?lkBtn():'');
+ $('me').textContent=AU.name||'';syLook();$('fronts').innerHTML=Object.keys(F).map(k=>b('front',k,F[k],'',`aria-pressed="${S.front===k}"`)).join('')+(S.front==='d'?lkBtn():'');
  const tabs=[...D.people.values()].filter(p=>p.id!=='w'&&isTab(p.id)).sort((x,y)=>tabStart(x.id)-tabStart(y.id));
  $('till').innerHTML=(saveError?`<div class="msg bad" role="alert">${esc(saveError)}</div>`:'')+(S.view||!tabs.length||S.front==='d'?'':`<div class="row tabs"><span>Open tabs</span>${tabs.map(p=>b('open',p.id,esc(p.name)+' '+tabSum(p.id)+(tabAge(p.id)?`<small class="warn">${tabAge(p.id)}</small>`:''),'',`aria-pressed="${p.id===S.cur}"`)).join('')}</div>`)+(S.ask?.sure?`<div class="msg sure" role="alert">${b('sureyes','',esc(S.ask.text)+'<small>Tap here to confirm. It is not saved yet.</small>')}${b('sureno','','Cancel')}</div>`:S.ask?`<div class="msg" role="alert">${esc(S.ask.text)}<div class="row" style="margin-top:10px">${b('cardyes','','Yes, add the card','go')}${b('cardno','','No')}</div></div>`:'')+(S.me?`<div class="msg"><b>${esc(AU.name)}</b> is logged in until 04:00.<p style="margin:6px 0 0">${cardState()}</p><div class="row" style="margin-top:10px">${b('logout','','Log out','go')}${b('stay','','Stay')}</div></div>`:'')+(S.like?likeBox():'')+(S.msg?`<div class="msg" role="status">${esc(S.msg)}</div>`:'')
   +(S.view==='link'?linkPage():S.view==='receipt'?receipt():S.view==='pay1'?pay1():S.view==='fix'?fix():S.view==='list'?list():S.view==='shop'?shop():S.view==='cash'?cash():S.view==='day'?report():S.view==='people'?people():c?order(c):S.front==='d'?leagueNight():S.front==='b'?board():people());
@@ -1068,7 +1071,7 @@ function draw(){if(PHONE.matches)spots[spot]=scrollY;const c=who(S.cur),f=docume
  if(fa)[...document.querySelectorAll('[data-a]')].find(e=>e.dataset.a===fa&&e.dataset.v===fv)?.focus({preventScroll:true});
  if(PHONE.matches)place()}
 function run(fn){if(!inNow()){gate();return}S.msg='';meWas=S.me;S.me=false;likeWas=S.like;S.like=null;moreWas=S.more;phcWas=S.phc;S.more=S.phc=false;asked=S.ask;S.ask=null;wrote=[];try{fn();closeFree()}catch(e){wrote.forEach(id=>localStorage.removeItem(KEY+id));load();saveError='NOT SAVED. '+(e.name==='QuotaExceededError'?'The device is full.':e.message)+' Write this sale down.'}draw();sync();cardSoon()}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t)run(()=>A[t.dataset.a](t.dataset.v))});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t?.id==='sy'){if(inNow())syncAll();else gate();return}if(t)run(()=>A[t.dataset.a](t.dataset.v))});
 document.addEventListener('change',e=>{const sv=e.target.dataset.stock;if(sv)run(()=>{const raw=e.target.value,n=Number(raw);if(raw===''||!Number.isInteger(n)||n<0||n>9999){S.msg='Type a whole number.';return}if(n===left0(sv))return;save(uid(),'stock',{v:sv,set:n});S.msg=VAR[sv].label+': '+n+' in stock.'});
  if(e.target.dataset.n!=null)run(()=>change(+e.target.dataset.n,Number(e.target.value)))});
 document.addEventListener('input',e=>{if(e.target.id==='find'){S.find=e.target.value;$('sell').innerHTML=sell(sellTo());fit();return}
@@ -1126,7 +1129,8 @@ function cardPeople(){[...D.lost].forEach(n=>{if(D.lost.has(n))save('seed','cust
 const cardLook=()=>JSON.stringify([...D.people.values()].map(p=>[p.name,p.raw,!!p.owed]).concat([...D.stock]));
 /* Not while a finger is on a button or something is half typed. The numbers are right anyway at the next tap. */
 function drawCalm(n=0){if(finger&&n<20){setTimeout(()=>drawCalm(n+1),300);return}const a=document.activeElement;if(S.ask||S.fr||a?.matches?.('input,select,textarea')||[...document.querySelectorAll('#till input:not([type=file])')].some(i=>i.value!==i.defaultValue))return;draw()}
-async function cardSync(){if(cBusy||!inNow()||!AU.token||!server()||Date.now()<cWait)return;const list=cardNews().slice(0,150),sl=stockNews().slice(0,150);if(document.hidden&&!list.length&&!sl.length)return;
+async function cardSync(){await cardRun();syLook()}
+async function cardRun(){if(cBusy||!inNow()||!AU.token||!server()||Date.now()<cWait)return;const list=cardNews().slice(0,150),sl=stockNews().slice(0,150);if(document.hidden&&!list.length&&!sl.length)return;
  if(SR.want&&Date.now()-SR.want>432e5){delete SR.want;srSave()}const sc=sFull?0:SR.cur;
  cBusy=true;const t=AU.token,cur=cFull?0:CR.cur,r=await srv({do:'cards',token:t,cur,from:CR.from,rows:list,stock:{cur:sc,from:SR.from,rows:sl,...(SR.want&&!SR.from?{begin:SR.want}:{})}});cBusy=false;
  if(r.off||r.busy){cState='off';return}if(r.out){if(AU.token===t){checked=0;stillIn()}return}
@@ -1145,6 +1149,28 @@ function stockTake(r,sent,cur){if(!r){sState='old';return}if(!r.ok){sState='off'
  if(r.rows.length||!cur){srSave();derive();if(cardLook()!==was)drawCalm()}}
 function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared by all devices.${n?` <span class="warn">${n===1?'1 change is':n+' changes are'} waiting to be shared.</span>`:''}</p>`}
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
+/* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
+   Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
+const BUILD='a48ec20f3b84',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
+function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:cardNews().length+stockNews().length;sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
+ el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
+/* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
+const begun=()=>!!(S.view==='fix'||S.view==='pay1'||S.pay||S.paper||S.pick||S.multi||S.sel.length||S.perDrink.length||S.nf||S.form||S.fr||S.pd||S.ask||S.like||S.dlOn||dlItems().length||document.activeElement?.matches?.('input,select,textarea')||[...document.querySelectorAll('#till input:not([type=file])')].some(i=>i.value!==i.defaultValue));
+async function newer(){try{const r=await fetch('version.txt',{cache:'no-store',signal:AbortSignal.timeout?.(8000)}),v=r.ok?(await r.text()).trim():'';return /^[a-f0-9]{12}$/.test(v)&&v!==BUILD}catch(e){return false}}
+async function syncAll(){if(syOn)return;syOn=true;syLook();const wait=ms=>new Promise(r=>setTimeout(r,ms)),t=AU.token;let ok=false,text='';
+ try{if(t){cWait=0;cFull=sFull=true;
+   for(let i=0;i<20;i++){while(cBusy)await wait(100);await cardRun();if(cState!=='ok'||AU.token!==t)break;if(!cFull&&!cardNews().length&&(sState!=='ok'||!SR.from||!sFull&&!stockNews().length)){ok=true;break}}
+   if(ok){while(telling)await wait(100);for(let i=0;i<5&&(!i||news().length);i++){told=0;await tellTab()}checked=0;await stillIn()}}
+  syNew=await newer()}finally{syOn=false}
+ if(!inNow()){syLook();return}
+ const n=cardNews().length+stockNews().length;
+ text=!t?'You logged in without internet. Log out and log in again with internet to share.':ok&&news().length?'The beer cards are shared, '+clock(Date.now())+'. The customer list did not answer, try again in a while.':ok&&sState==='ok'?(SR.from?'Beer cards, stock and customers':'Beer cards and customers')+' are shared, '+clock(Date.now())+'.'+(SR.from?'':' The stock is still counted on this device only. Tap Stock to share it.'):ok?'The beer cards are shared, '+clock(Date.now())+'. The stock did not answer, try again in a while.':'No contact right now. '+(n?n+(n===1?' change is':' changes are')+' saved on this device and will be sent later.':'Everything is saved on this device.');
+ if(ok&&sState==='ok'&&!news().length)syDone=Date.now();else syFail=Date.now();
+ if(syNew){if(begun()||finger)text+=' There is a new version of the till. Finish this first, then tap Sync again.';
+  else{try{sessionStorage.setItem(AFTER,JSON.stringify({b:BUILD,f:S.front,c:S.cur,v:['','shop','cash','day','list'].includes(S.view)?S.view:'',m:text}))}catch(e){}location.reload();return}}
+ S.msg=text;syLook();setTimeout(syLook,4200);drawCalm()}
+/* Back to the same place after a new version is loaded. */
+function syBack(){let a;try{a=JSON.parse(sessionStorage.getItem(AFTER));sessionStorage.removeItem(AFTER)}catch(e){}if(!a||!inNow())return;if(F[a.f])S.front=a.f;S.cur=a.c&&who(a.c)?a.c:S.front==='c'?'w':null;S.view=a.v||'';S.msg=a.m+(a.b!==BUILD?' The new version of the till is loaded.':'');draw()}
 function cardState(){const n=cardNews().length,k=n===1?'1 beer card change':n+' beer card changes';
  return !AU.token?(n?k+' waiting. ':'')+'You logged in without internet. Log out and log in again with internet to share the beer cards.':cState==='old'?'The beer cards are only on this device. The login script must be updated.':n?k+' waiting to be shared.':cState==='ok'?'All beer cards are shared with the other devices.':'Beer cards: no contact yet.'}
 /* A changed PIN, or a row taken away in the tab, ends the login as soon as the device has internet. */
@@ -1159,7 +1185,7 @@ function loginStart(){const act=(k,v)=>{const f=$('lname');if(f)L1.name=f.value;
  document.addEventListener('keydown',e=>{if(!document.body.classList.contains('lock')||e.ctrlKey||e.metaKey)return;const typing=['lname','lsrv'].includes(e.target.id);
   if(e.key==='Enter'){e.preventDefault();if(server()){if(L1.pin.length>3)act('go');else if(typing)e.target.blur()}else act('server')}else if(!typing&&/^\d$/.test(e.key))act('n',e.key);else if(!typing&&e.key==='Backspace')act('del')});
  addEventListener('storage',e=>{if(e.key===AKEY){try{AU=JSON.parse(e.newValue)||{}}catch(x){}gate()}});
- gate();stillIn();setInterval(()=>{stillIn();tellTab();cardSync()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){stillIn();cardSoon(300)}});addEventListener('online',()=>cardSoon(1500));cardSoon(500);
+ gate();syBack();stillIn();setInterval(()=>{stillIn();tellTab();cardSync()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){stillIn();cardSoon(300)}});addEventListener('online',()=>cardSoon(1500));cardSoon(500);
  for(const [n,v] of [['pointerdown',true],['pointerup',false],['pointercancel',false]])document.addEventListener(n,()=>{finger=v},true);
  navigator.storage?.persist?.();if(isSecureContext&&location.protocol.startsWith('http'))navigator.serviceWorker?.register('sw.js').catch(()=>{})}
 
