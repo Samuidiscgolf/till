@@ -246,7 +246,7 @@ let VAR={};
 function items(live){VAR=Object.create(null);PRODUCTS.forEach(p=>p.variants.forEach(v=>{VAR[v.id]={...v,p,label:label(p,v)}}));
  const defs=new Map(),ever=new Map(),stock=new Map(Object.entries(START_STOCK));
  const define=d=>{defs.set(d.id,d);const m=ever.get(d.id)||new Map();shopVariants(d).forEach(v=>m.set(v.id,v));ever.set(d.id,m)};
- const own=new Map();SHOP.forEach(define);const at=e=>e.taken||when(e);[...live].sort((a,b)=>at(a)-at(b)).forEach(e=>{if(e.type==='item')define(e.def);if(e.type==='baritem')own.set(e.def.id,e.def);if(e.type==='stock')stock.set(e.v,e.set);if(e.type==='delivery')stock.set(e.v,(stock.get(e.v)||0)+e.add);if(e.type==='line'&&(e.item.startsWith('shop:')||stock.has(e.item)))stock.set(e.item,(stock.get(e.item)||0)-e.qty)});
+ const own=new Map();SHOP.forEach(define);const at=e=>e.taken||when(e);[...live,...farStock()].sort((a,b)=>at(a)-at(b)).forEach(e=>{if(SR.from&&isStock(e)&&at(e)<=SR.from)return;if(e.type==='item')define(e.def);if(e.type==='baritem')own.set(e.def.id,e.def);if(e.type==='stock')stock.set(e.v,e.set);if(e.type==='delivery')stock.set(e.v,(stock.get(e.v)||0)+e.add);if(e.type==='line'&&(e.item.startsWith('shop:')||stock.has(e.item)))stock.set(e.item,(stock.get(e.item)||0)-e.qty)});
  const shop=[...defs.values()].map(d=>{const now=new Set(shopVariants(d).map(v=>v.id)),p={id:d.id,name:d.name,dept:'Shop',cat:'Shop',hidden:d.hidden,def:d};
   const all=[...ever.get(d.id).values()].map(v=>({...v,price:d.price}));all.forEach(v=>{VAR[v.id]={...v,p,label:label(p,v)}});
   p.variants=all.filter(v=>now.has(v.id)||stock.get(v.id));return p});
@@ -278,6 +278,18 @@ let D={};
    CR.from = the tab was cleared at this time: older rows do not count any more. */
 const CKEY='sdgtill-own1-cards';let CR={cur:0,from:0,rows:{}};
 const crLoad=()=>{try{const x=JSON.parse(localStorage.getItem(CKEY));if(x&&x.rows)CR=x}catch(e){}},crSave=()=>{try{localStorage.setItem(CKEY,JSON.stringify(CR))}catch(e){}};
+/* ===== SHARED STOCK =====
+   Counts, deliveries and sales of items with stock are rows in the tab Till Stock. Every device adds them up in the same way, in the order of time: a count starts over, a delivery adds, a sale takes away.
+   SR.from = when one device gave its numbers to all. Before that every device counts by itself. SR.want = this device has asked to give its numbers. */
+const SKEY='sdgtill-own1-stock';let SR={cur:0,from:0,rows:{}},OWN=new Set();
+const srLoad=()=>{try{const x=JSON.parse(localStorage.getItem(SKEY));if(x&&x.rows)SR=x}catch(e){}},srSave=()=>{try{localStorage.setItem(SKEY,JSON.stringify(SR))}catch(e){}};
+const takenT=e=>e.taken||when(e),isStock=e=>e.type==='stock'||e.type==='delivery'||e.type==='line';
+function stockNews(){if(!SR.from)return [];const out=[];for(const e of EV){if(!isStock(e)||takenT(e)<=SR.from)continue;const i=e.type==='line'?e.item:e.v,V=VAR[i];if(e.type==='line'&&!(i.startsWith('shop:')||V?.p.pack||D.stock.has(i)))continue;
+  const id='r'+e.id,o=SR.rows[id],x=D.dead.has(e.id)?1:0;if(o?o.x===x:x)continue;const q=e.type==='stock'?e.set:e.type==='delivery'?e.add:-e.qty;if(e.type!=='stock'&&!q)continue;
+  out.push({id,t:takenT(e),k:e.type==='stock'?'c':e.type==='delivery'?'d':'s',i,l:V?.label||e.name||i,q,x,u:e.u||''})}
+ return out}
+/* The rows of the other devices, in the shape of the till's own rows. */
+function farStock(){const out=[];if(SR.from)for(const k in SR.rows){const r=SR.rows[k];if(r.x||r.t<=SR.from||OWN.has(k.slice(1)))continue;out.push(r.k==='c'?{type:'stock',v:r.i,set:r.q,t:r.t}:r.k==='d'?{type:'delivery',v:r.i,add:r.q,t:r.t}:{type:'line',item:r.i,qty:-r.q,t:r.t})}return out}
 const cln=(s,n=40)=>String(s??'').replace(/[\u0000-\u001f]/g,' ').replace(/^[\s=+\-@']+/,'').replace(/\s+/g,' ').trim().slice(0,n).trim();
 const onCardRow=e=>e.type==='paper'?e.q>0:e.type==='line'&&(e.gives>0||e.how==='card'&&e.stamps>0),counts=e=>when(e)>CR.from;
 /* Rows that the tab does not have yet, or has in another state. Compared every time, so nothing is lost without internet and nothing counts twice. */
@@ -301,7 +313,7 @@ const like=n=>[...D.people.values()].filter(p=>p.id!=='w'&&!p.tourist&&shown(p)&
 const likeBox=()=>{const L=S.like.ids.map(who).filter(Boolean),n=esc(S.like.n);return `<div class="msg" role="alert">${L.length===1?`Is ${n} the same person as ${esc(L[0].name)}?`:`Is ${n} one of these?`}<div class="row" style="margin-top:10px">${L.map(c=>b('likeyes',c.id,'Yes, '+esc(c.name),'go')).join('')}${b('likeno','','No, new person')}${b('likestop','','Cancel')}</div></div>`};
 const isIn=(p,n)=>ck(p.name)===ck(n)?p.name+' is already in the list. Use that one, or add a last name.':n+' is '+p.name+' in the list. Tap '+p.name+'.';
 function derive(){const dead=new Set();for(let i=EV.length-1;i>=0;i--){const e=EV[i];if(e.type==='void'&&!dead.has(e.id))e.refs.forEach(r=>dead.add(r))}
- const live=EV.filter(e=>!dead.has(e.id)),list=items(live),paid=new Set();live.forEach(e=>e.type==='pay'&&e.refs.forEach(r=>paid.add(r)));
+ OWN=new Set(EV.map(e=>e.id));const live=EV.filter(e=>!dead.has(e.id)),list=items(live),paid=new Set();live.forEach(e=>e.type==='pay'&&e.refs.forEach(r=>paid.add(r)));
  const people=new Map();live.forEach(e=>{if(e.type==='customer')people.set(e.id,{id:e.id,name:e.name,tourist:!!e.tourist,made:e.t,prev:'',bal:0,seen:e.seed?0:e.t,last:null})});
  people.set('w',{id:'w',name:'Quick sale',bal:0,seen:0,last:null});
  const set={soft:true},days=new Map();people.forEach(p=>days.set(p.id,new Set()));
@@ -309,7 +321,7 @@ function derive(){const dead=new Set();for(let i=EV.length-1;i>=0;i--){const e=E
   if(e.type==='paper'&&counts(e))c.bal+=e.q;if(e.type==='member')c.member=e.value;if(e.type==='staff'){c.crew=true;c.staff=e.pct}
   if(e.type==='line'){if(!today(when(e)))days.get(c.id).add(day(when(e)));if(counts(e))c.bal+=(e.gives||0)*e.qty-(e.how==='card'?e.stamps*e.qty:0);if(VAR[e.item]?.p.stamps)c.last=e.item}
   if(!e.seed){c.seen=Math.max(c.seen,when(e));if(!today(when(e))){const d=dayOf(when(e));if(d>c.prev)c.prev=d}}});
- const {far,lost}=farRows(people,new Set(EV.map(e=>e.id)));far.forEach(e=>{const c=people.get(e.cust);c.bal+=e.q;if(e.owed)c.owed=true});
+ const {far,lost}=farRows(people,OWN);far.forEach(e=>{const c=people.get(e.cust);c.bal+=e.q;if(e.owed)c.owed=true});
  /* raw goes below zero when two devices without internet both used the last stamp. The next card takes it. */
  people.forEach(p=>{p.raw=p.bal;p.over=Math.max(0,-p.raw);p.bal=Math.max(0,p.raw)});
  people.get('w').raw=people.get('w').over=0;people.get('w').bal=0; // a quick sale has no card; the card needs a name
@@ -588,7 +600,7 @@ const A={
   const a=round10(raw),t='Give '+n+' '+baht(a)+(a!==raw?' (rounded from '+baht(raw)+')':'');S.pn=n;S.pa=raw;sure('League payout: '+t,()=>{save(uid(),'payout',{name:n,amount:a,typed:raw});S.pn=S.pa='';S.msg='✓ Saved. '+t+'.'})},
  cust(){S.custOn=!S.custOn},
  soft(){save(uid(),'setting',{key:'soft',value:!D.set.soft})},
- wipe(){if(!S.wipe){S.wipe=true;return}Object.keys(localStorage).filter(k=>k.startsWith(KEY)).forEach(k=>localStorage.removeItem(k));load();seed();cardPeople();S=fresh();S.msg='Test data on this device is cleared. Beer cards that are already shared are still there.'}
+ wipe(){if(!S.wipe){S.wipe=true;return}Object.keys(localStorage).filter(k=>k.startsWith(KEY)).forEach(k=>localStorage.removeItem(k));load();seed();cardPeople();S=fresh();S.msg='Test data on this device is cleared. Beer cards and stock that are already shared are still there.'}
 };
 /* ===== LINK TO THE LEAGUE SHEET (an idea to try) =====
    Off until an address and a code are typed in. They are saved on this device only and are not in this file.
@@ -669,7 +681,7 @@ const stockText=v=>!D.stock.has(v)?'Not counted yet':left0(v)<0?'<span class="wa
 const units=v=>[...new Set([packOf(v),...(VAR[v].p.six?[6]:[]),1])],dl=v=>S.dl[v]||{n:0,u:0},unit=v=>units(v)[dl(v).u]||packOf(v),dlAdd=v=>dl(v).n*unit(v),unitName=n=>n===1?'Pieces':'Packs of '+n,dlItems=()=>inTill().filter(p=>dl(p.id).n>0);
 const dlSave=()=>{const n=dlItems().length;return n?'Save delivery, '+n+(n>1?' items':' item'):'Save delivery'};
 const byCat=(f,L)=>[...new Set(L.map(p=>p.cat))].map(c=>`<h3 class="cat">${esc(c)}</h3><div class="stk">${L.filter(p=>p.cat===c).map(f).join('')}</div>`).join('');
-const stockHead=()=>`<div class="row"><h2>Stock</h2><span class="sp"></span>${b('shop','','Back')}</div><div class="row" style="margin:12px 0">${[['bar','Drinks and snacks'],['shop','Shop']].map(([k,t])=>b('stk',k,t,S.stk===k?'hi':'',`aria-pressed="${S.stk===k}"`)).join('')}<span class="sp"></span>${S.stk==='bar'?b('newitem','','New item')+b('dlnew','',dlItems().length?'Go on with the delivery':'New delivery','go'):''}</div>`;
+const stockHead=()=>`<div class="row"><h2>Stock</h2><span class="sp"></span>${b('shop','','Back')}</div><div class="row" style="margin:12px 0">${[['bar','Drinks and snacks'],['shop','Shop']].map(([k,t])=>b('stk',k,t,S.stk===k?'hi':'',`aria-pressed="${S.stk===k}"`)).join('')}<span class="sp"></span>${S.stk==='bar'?b('newitem','','New item')+b('dlnew','',dlItems().length?'Go on with the delivery':'New delivery','go'):''}</div>${stockShare()}`;
 function delivery(){return `<div class="row"><h2>New delivery</h2><span class="sp"></span>${b('dlback','','Back')}</div><p>Type how many packs of each came. Then save everything at once. Tap Packs of 24 to change to smaller packs or pieces.</p>
  <div class="dlbar">${b('dlsave','',dlSave(),'go',(dlItems().length?'':'disabled ')+'id="dls"')}${b('dlclear','','Start over')}</div>
  ${byCat(p=>{const v=p.id,d=dl(v);return `<div class="stl${d.n?' on':''}" data-row="${v}"><div class="nm"><b>${esc(p.name)}</b><small data-sum="${v}">${dlSum(v)}</small></div>${b('dlpcs',v,unitName(unit(v))+' ⇄','un',`aria-label="${esc(p.name)}: ${unitName(unit(v))}. Tap to change"`)}<div class="qt">${b('dlstep',v+'|-1','−','',`aria-label="One less ${esc(p.name)}"`)}<input type="number" inputmode="numeric" min="0" max="999" value="${d.n||''}" placeholder="0" data-dl="${v}" aria-label="How many ${esc(p.name)}">${b('dlstep',v+'|1','+','',`aria-label="One more ${esc(p.name)}"`)}</div></div>`},inTill())}`}
@@ -680,6 +692,7 @@ function stockItem(p){const v=p.id;return `<div class="row"><h2>${esc(p.name)}</
 function stockBar(){const L=lows();return stockHead()+(L.length?`<div class="ask"><b>Running low:</b> ${L.map(p=>esc(p.name)+' '+left0(p.id)).join(', ')}</div>`:'')+`<p>Tap an item to count it or change the picture.</p>`+byCat(p=>b('sk',p.id,`${esc(p.name)}<small>${stockText(p.id)}${p.hidden?', hidden':''}</small>`,isLow(p.id)&&!p.hidden?'lowb':''),stocked())+byCat(p=>b('sk',p.id,`${esc(p.name)}<small>Not counted${p.hidden?', hidden':''}</small>`),D.products.filter(p=>p.dept!=='Shop'&&!p.pack&&(p.own||!p.hidden)))}
 const whole=(id,min,max)=>{const r=$(id).value,n=Number(r);return r===''||!Number.isInteger(n)||n<min||n>max?null:n};
 Object.assign(A,{
+ stockall(){const n=stockNow().length;sure(n?'Use the stock on this device on all devices? '+n+' items have a number here. The numbers on the other devices are replaced.':'Start the shared stock? Nothing is counted on this device, so everything starts as not counted.',()=>{SR.want=Date.now();srSave();cWait=0;cardSoon(50);S.msg='Sharing the stock…'})},
  stk(v){S.pd=S.fr=S.form=null;S.stk=v;S.sk='';S.edit=null},
  sk(v){S.sk=v;S.pd=S.fr=null},
  skcount(v){const n=whole('sc',0,9999);if(n===null){S.msg='Type how many there are, a whole number.';return}save(uid(),'stock',{v,set:n});S.sk='';S.msg=VAR[v].label+': '+n+' in stock.'},
@@ -1060,7 +1073,7 @@ document.addEventListener('change',e=>{const sv=e.target.dataset.stock;if(sv)run
  if(e.target.dataset.n!=null)run(()=>change(+e.target.dataset.n,Number(e.target.value)))});
 document.addEventListener('input',e=>{if(e.target.id==='find'){S.find=e.target.value;$('sell').innerHTML=sell(sellTo());fit();return}
  if(e.target.id==='q'){const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.pp').forEach(x=>{const n=x.firstChild.textContent,hit=n.toLowerCase().includes(q),alt=!hit&&q?alts(n).find(a=>a.toLowerCase().includes(q)):'';x.hidden=!hit&&!alt;if(alt)x.dataset.alt='= '+alt;else delete x.dataset.alt})}});
-addEventListener('storage',()=>{crLoad();load();picLoad();if(S.fx&&D.dead.has(S.fx.id)){S.fx=null;S.view='list'}if(S.cur&&!who(S.cur))home();draw()});
+addEventListener('storage',()=>{crLoad();srLoad();load();picLoad();if(S.fx&&D.dead.has(S.fx.id)){S.fx=null;S.view='list'}if(S.cur&&!who(S.cur))home();draw()});
 /* ===== LOG IN =====
    Name and PIN once a day. A script on the sheet's side checks the PIN; this page never knows the right one.
    Without internet, a person who has logged in on this device before can still open the till: then the PIN is checked against a scrambled copy kept here. */
@@ -1110,17 +1123,28 @@ async function tellTab(){if(telling||!inNow()||!AU.token||!server()||Date.now()-
 let cState='',cBusy=false,cWait=0,cTimer=0,cFull=true,finger=false;
 const cardSoon=(ms=1200)=>{clearTimeout(cTimer);cTimer=setTimeout(cardSync,ms)};
 function cardPeople(){[...D.lost].forEach(n=>{if(D.lost.has(n))save('seed','customer',{name:n,seed:true})})}
-const cardLook=()=>JSON.stringify([...D.people.values()].map(p=>[p.name,p.raw,!!p.owed]));
+const cardLook=()=>JSON.stringify([...D.people.values()].map(p=>[p.name,p.raw,!!p.owed]).concat([...D.stock]));
 /* Not while a finger is on a button or something is half typed. The numbers are right anyway at the next tap. */
 function drawCalm(n=0){if(finger&&n<20){setTimeout(()=>drawCalm(n+1),300);return}const a=document.activeElement;if(S.ask||S.fr||a?.matches?.('input,select,textarea')||[...document.querySelectorAll('#till input:not([type=file])')].some(i=>i.value!==i.defaultValue))return;draw()}
-async function cardSync(){if(cBusy||!inNow()||!AU.token||!server()||Date.now()<cWait)return;const list=cardNews().slice(0,150);if(document.hidden&&!list.length)return;
- cBusy=true;const t=AU.token,cur=cFull?0:CR.cur,r=await srv({do:'cards',token:t,cur,from:CR.from,rows:list});cBusy=false;
+async function cardSync(){if(cBusy||!inNow()||!AU.token||!server()||Date.now()<cWait)return;const list=cardNews().slice(0,150),sl=stockNews().slice(0,150);if(document.hidden&&!list.length&&!sl.length)return;
+ if(SR.want&&Date.now()-SR.want>432e5){delete SR.want;srSave()}const sc=sFull?0:SR.cur;
+ cBusy=true;const t=AU.token,cur=cFull?0:CR.cur,r=await srv({do:'cards',token:t,cur,from:CR.from,rows:list,stock:{cur:sc,from:SR.from,rows:sl,...(SR.want&&!SR.from?{begin:SR.want}:{})}});cBusy=false;
  if(r.off||r.busy){cState='off';return}if(r.out){if(AU.token===t){checked=0;stillIn()}return}
  if(!r.ok||!Array.isArray(r.rows)){cState='old';cWait=Date.now()+12e4;return}
- cState='ok';const was=cardLook();
+ cState='ok';stockTake(r.stock,sl.length,sc);const was=cardLook();
  if(r.from!==CR.from){CR={cur:0,from:r.from,rows:{}};cFull=true;cardSoon(200)}
  else{if(!cur)CR.rows={};r.rows.forEach(x=>{CR.rows[x.id]={t:x.t,n:x.n,k:x.k,i:x.i,l:x.l,c:x.c,q:x.q,x:x.x,p:x.p}});CR.cur=r.cur;cFull=false;if(list.length===150)cardSoon(300)}
  if(r.rows.length||cFull||!cur){crSave();derive();try{cardPeople()}catch(e){}if(cardLook()!==was)drawCalm()}}
+/* What the tab Till Stock says. The device that asked to share gives its numbers as a new count of every item. */
+let sState='',sFull=true;
+const stockNow=()=>[...D.stock].filter(([v,n])=>VAR[v]&&n>=0);
+function stockTake(r,sent,cur){if(!r){sState='old';return}if(!r.ok){sState='off';return}sState='ok';const was=cardLook();
+ if(r.from!==SR.from){const mine=r.from&&SR.want===r.from?stockNow():null,late=SR.want&&r.from&&!mine;SR={cur:0,from:r.from,rows:{},...(!r.from&&SR.want?{want:SR.want}:{})};sFull=true;srSave();derive();
+  if(mine)mine.forEach(([v,n])=>save('seed','stock',{v,set:n,seed:true}));if(mine||late)S.msg=mine?'The stock is now shared by all devices.':'Another device has already shared its stock. Its numbers are used.';cardSoon(200);drawCalm();return}
+ if(!r.from)return;if(!cur)SR.rows={};r.rows.forEach(x=>{SR.rows[x.id]={t:x.t,k:x.k,i:x.i,q:x.q,x:x.x}});SR.cur=r.cur;sFull=false;if(sent===150)cardSoon(300);
+ if(r.rows.length||!cur){srSave();derive();if(cardLook()!==was)drawCalm()}}
+function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared by all devices.${n?` <span class="warn">${n===1?'1 change is':n+' changes are'} waiting to be shared.</span>`:''}</p>`}
+ return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 function cardState(){const n=cardNews().length,k=n===1?'1 beer card change':n+' beer card changes';
  return !AU.token?(n?k+' waiting. ':'')+'You logged in without internet. Log out and log in again with internet to share the beer cards.':cState==='old'?'The beer cards are only on this device. The login script must be updated.':n?k+' waiting to be shared.':cState==='ok'?'All beer cards are shared with the other devices.':'Beer cards: no contact yet.'}
 /* A changed PIN, or a row taken away in the tab, ends the login as soon as the device has internet. */
@@ -1139,7 +1163,7 @@ function loginStart(){const act=(k,v)=>{const f=$('lname');if(f)L1.name=f.value;
  for(const [n,v] of [['pointerdown',true],['pointerup',false],['pointercancel',false]])document.addEventListener(n,()=>{finger=v},true);
  navigator.storage?.persist?.();if(isSecureContext&&location.protocol.startsWith('http'))navigator.serviceWorker?.register('sw.js').catch(()=>{})}
 
-crLoad();load();lkLoad();/* First start of a file with another customer list: bring along shop items, stock and settings, nothing else. */
+crLoad();srLoad();load();lkLoad();/* First start of a file with another customer list: bring along shop items, stock and settings, nothing else. */
 function bring(){if(!OLDKEY)return;const old=Object.keys(localStorage).filter(k=>k.startsWith(OLDKEY)).map(k=>JSON.parse(localStorage.getItem(k))).sort((a,b)=>a.t-b.t),dead=new Set();
  for(const e of [...old].reverse())if(e.type==='void'&&!dead.has(e.id))e.refs.forEach(r=>dead.add(r));
  old.filter(e=>['item','stock','setting'].includes(e.type)&&!dead.has(e.id)).forEach(e=>localStorage.setItem(KEY+e.id,JSON.stringify({...e,seed:true})));load()}
