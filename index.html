@@ -166,6 +166,7 @@ main{padding:4px 8px 84px}main:has(.phbar){padding-bottom:152px}#till{padding:10
 @media(max-width:600px),(max-height:480px) and (max-width:950px){#sy{padding:4px 10px;font-size:15px}}
 @media(max-width:480px){header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 #me{background:var(--beer);color:var(--ink);padding:4px 14px;font-weight:700;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.my,.mr2{display:inline-block;padding:1px 7px;border-radius:6px;font-weight:700;background:var(--beer);color:var(--ink)}.mr2{background:#a3260a;color:#fff}
 .msg button.go small{color:#fff;opacity:.95}
 .pp[data-alt]::after{content:attr(data-alt);display:block;font-size:15px;font-weight:400;color:var(--mute)}
 #login{display:none}.lock #login{display:grid;place-items:start center;min-height:100vh;min-height:100dvh;padding:16px 12px}.lock header,.lock main{display:none!important}
@@ -323,7 +324,7 @@ const parts=n=>{const [f,...l]=ck(n).replace(/\./g,'').split(' ');return [f,l.jo
 /* The last visit on any device, as a date, or nothing if it is not known. */
 const lastSeen=()=>{const T=new Map((AU.people||[]).map(x=>[ck(x.n),x.d||'']));return p=>{const d=T.get(ck(p.name))||'',e=p.seen?dayOf(p.seen):'';return d>e?d:e}};
 /* Not here for six months: out of the lists, but the search finds them. Never someone with stamps, an open tab or a membership, never the staff, and never someone whose last visit is not known. */
-function awayFrom(){const t=new Date();t.setMonth(t.getMonth()-6);const M=dayOf(t),d=lastSeen();return p=>{const x=d(p);return !!x&&x<M&&!p.tourist&&!p.crew&&!p.bal&&!isMem(p)&&!openOf(p.id).length}}
+function awayFrom(){const t=new Date();t.setMonth(t.getMonth()-6);const M=dayOf(t),d=lastSeen();return p=>{const x=d(p);return !!x&&x<M&&!p.tourist&&!p.crew&&!p.bal&&!p.life&&!(p.mem>=dayOf(Date.now()))&&!openOf(p.id).length}}
 const awayAt=on=>on?'data-away="1" hidden':'',awayNote=n=>n?`<p class="awn">${n===1?'1 customer has':n+' customers have'} not been here for 6 months. Use the search to find ${n===1?'the name':'them'}.</p>`:'';
 const likeBox=()=>{const w=S.like,L=w.ids.map(who).filter(Boolean),n=esc(w.n),d=lastSeen(),seen=c=>{const x=d(c);return x===dayOf(Date.now())?'Here today':x?'Last here '+dm(x):'Last visit not known'};
  if(w.ask){const c=clash(w.typed||w.n)||L[0];return `<div class="msg" role="alert">The name ${esc(c.name)} is taken. ${w.typed?'Type one more letter of the last name':'Type at least the first letter of the last name'} of the new person.<div class="row" style="margin-top:10px"><input id="ln" maxlength="30" value="${esc((w.typed||w.n)+(w.typed?'':' '))}" aria-label="Name with the first letter of the last name" autocomplete="off">${b('likename','','Save','go')}${b('likestop','','Cancel')}</div></div>`}
@@ -337,10 +338,18 @@ function memEnd(kind,from,now){const st=memStart(from,now);let [y,m,d]=st.split(
  m++;if(m>12){m=1;y++}return addDay(y+'-'+String(m).padStart(2,'0')+'-'+String(Math.min(d,new Date(y,m,0).getDate())).padStart(2,'0'),-1)}
 /* A year costs 250 for each month that is left, the first month too, rounded up to a whole 100. At least 1,000. From November it is for the next year too, at the full price. */
 const yearPrice=(full,st)=>{const m=+st.slice(5,7);return m>10?full:Math.min(full,Math.max(1000,Math.ceil((13-m)*full/12/100)*100))};
-const isMem=c=>!!c.mem&&c.mem>=dayOf(Date.now());
+/* c.mems = all memberships of a person: {s, e, k}, first day, last day, kind (y = year, m = month, w = week). From the member sheet, and sold in this till. c.life = for life. c.mem = the very last day. */
+const isMem=c=>{const t=dayOf(Date.now());return !!c.life||!!c.mems?.some(m=>m.s<=t&&m.e>=t)};
 const dm=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',...(+d.slice(0,4)!==new Date().getFullYear()?{year:'numeric'}:{})});
-/* The last day, or that it has ended, for two months after. */
-const memText=c=>!c.mem||c.id==='w'?'':isMem(c)?'Member until '+dm(c.mem):c.mem>dayOf(Date.now()-60*864e5)?'<span class="warn">Membership ended '+dm(c.mem)+'</span>':'';
+/* The last day of the membership that runs now. One that starts the day after goes on in the same one. */
+const memNow=c=>{const t=dayOf(Date.now());let e='';[...c.mems||[]].sort((x,y)=>x.s<y.s?-1:1).forEach(m=>{if(m.s<=t?m.e>=t:e&&m.s<=addDay(e,1))e=m.e>e?m.e:e});return e};
+/* The line in the lists. A year is yellow for its last 30 days, a month for its last 3. Red for 30 days after the end. Nothing for someone who has renewed. */
+const memWarn=c=>{if(c.life||!c.mem||c.id==='w')return '';const t=dayOf(Date.now()),last=c.mems.find(m=>m.e===c.mem);
+ return c.mem<t?c.mem>=addDay(t,-30)?`<span class="mr2">Member ended ${dm(c.mem)}</span>`:'':isMem(c)&&c.mem<=addDay(t,last.k==='y'?30:3)?`<span class="my">Member ends ${c.mem===t?'today':dm(c.mem)}</span>`:''};
+/* On the customer: always the last day. */
+const memText=c=>{if(c.id==='w'||!c.life&&!c.mem)return '';if(c.life)return 'Member for life';const t=dayOf(Date.now()),e=memNow(c),next=c.mems.filter(m=>m.s>(e||t)).sort((x,y)=>x.s<y.s?-1:1)[0],n=next?'from '+dm(next.s)+' to '+dm(c.mem):'';
+ return e?'Member until '+dm(e)+(n?', then '+n:''):n?'Member '+n:'Membership ended '+dm(c.mem)};
+const memTag=c=>{const x=memText(c),w=memWarn(c);return x&&w?`<span class="${w.includes('"my"')?'my':'mr2'}">${x}</span>`:x};
 function derive(){const dead=new Set();for(let i=EV.length-1;i>=0;i--){const e=EV[i];if(e.type==='void'&&!dead.has(e.id))e.refs.forEach(r=>dead.add(r))}
  OWN=new Set(EV.map(e=>e.id));const live=EV.filter(e=>!dead.has(e.id)),list=items(live),paid=new Set();live.forEach(e=>e.type==='pay'&&e.refs.forEach(r=>paid.add(r)));
  const people=new Map();live.forEach(e=>{if(e.type==='customer')people.set(e.id,{id:e.id,name:e.name,tourist:!!e.tourist,made:e.t,prev:'',bal:0,seen:e.seed?0:e.t,last:null})});
@@ -353,7 +362,10 @@ function derive(){const dead=new Set();for(let i=EV.length-1;i>=0;i--){const e=E
  const {far,lost}=farRows(people,OWN);far.forEach(e=>{const c=people.get(e.cust);c.bal+=e.q;if(e.owed)c.owed=true});
  /* raw goes below zero when two devices without internet both used the last stamp. The next card takes it. */
  people.forEach(p=>{p.raw=p.bal;p.over=Math.max(0,-p.raw);p.bal=Math.max(0,p.raw)});
- live.filter(e=>e.type==='line'&&VAR[e.item]?.p.until&&e.cust!=='w'&&people.has(e.cust)).sort((x,y)=>when(x)-when(y)).forEach(e=>{const c=people.get(e.cust);for(let i=0;i<e.qty;i++)c.mem=memEnd(VAR[e.item].p.until,c.mem||'',dayOf(when(e)));c.memAt=e.t});
+ {const T=new Map((AU.people||[]).filter(x=>x.m).map(x=>[ck(x.n),x.m]));if(T.size)people.forEach(c=>(c.id==='w'?[]:T.get(ck(c.name))||[]).forEach(([s,e,k])=>{if(k==='l')c.life=true;else(c.mems??=[]).push({s,e,k});c.memAt=0}))}
+ live.filter(e=>e.type==='line'&&VAR[e.item]?.p.until&&e.cust!=='w'&&people.has(e.cust)).sort((x,y)=>when(x)-when(y)).forEach(e=>{const c=people.get(e.cust),k=VAR[e.item].p.until,L=c.mems??=[];
+  for(let i=0;i<e.qty;i++){const d=dayOf(when(e)),from=L.reduce((m,x)=>x.e>m?x.e:m,'');L.push(!i&&e.mem?{...e.mem,k:k[0]}:{s:memStart(from,d),e:memEnd(k,from,d),k:k[0]})}c.memAt=e.t});
+ people.forEach(c=>{if(c.mems)c.mem=c.mems.reduce((m,x)=>x.e>m?x.e:m,'')});
  people.get('w').raw=people.get('w').over=0;people.get('w').bal=0; // a quick sale has no card; the card needs a name
  /* Days with a purchase, not counting today, so the buttons stay in place during the day. */
  people.forEach(p=>{p.often=days.get(p.id).size});
@@ -424,9 +436,10 @@ function cardStop(ids,again_){if(cardOk)return false;const L=ids.map(who).filter
  S.ask={text:L.map(c=>c.name+' has '+discOf(c.id)+'% discount today').join(', ')+'. It does not count on a beer card. Add the card for '+pr.join(' / ')+'?',go:again_};return true}
 /* ===== RULES ===== */
 /* old = a row whose price is kept. Without it the price of today for this person is used. */
-function put(act,cust,item,qty,useCard,old){const v=VAR[item],c=who(cust),s=cost(v),P=old?{price:old.price,...(old.why?{full:old.full,why:old.why}:{})}:priceFor(cust,item);
+function put(act,cust,item,qty,useCard,old){if(VAR[item].p.until&&qty>1){for(let i=0;i<qty;i++)put(act,cust,item,1,useCard,old);return qty}
+ const v=VAR[item],c=who(cust),s=cost(v),P=old?{price:old.price,...(old.why?{full:old.full,why:old.why}:{})}:priceFor(cust,item);
  const free=!v.p.gives&&P.price===0,late=!free&&s&&D.live.some(e=>e.act===act&&e.cust===cust&&e.gives);
- const row=(q,how)=>save(act,'line',{...(v.p.gives?{cid:act}:how==='card'&&late?{by:act,was:{cust,item,name:v.label,dept:v.p.dept,...P,how:'pay',stamps:0,gives:0,hold:0,at:takenAt||Date.now()}}:{}),cust,item,name:v.label,dept:v.p.dept,...(how==='card'?{price:P.full??P.price}:P),qty:q,how,stamps:how==='card'?s:0,gives:v.p.gives||0,hold:v.p.hold||0,...(takenAt?{taken:takenAt}:{}),...(v.p.def?.cost!=null?{cost:v.p.def.cost}:{})});
+ const row=(q,how)=>save(act,'line',{...(v.p.gives?{cid:act}:how==='card'&&late?{by:act,was:{cust,item,name:v.label,dept:v.p.dept,...P,how:'pay',stamps:0,gives:0,hold:0,at:takenAt||Date.now()}}:{}),cust,item,name:v.label,dept:v.p.dept,...(how==='card'?{price:P.full??P.price}:P),qty:q,how,stamps:how==='card'?s:0,gives:v.p.gives||0,hold:v.p.hold||0,...(takenAt?{taken:takenAt}:{}),...(v.p.def?.cost!=null?{cost:v.p.def.cost}:{}),...(v.p.until&&cust!=='w'?{mem:(t=>({s:memStart(c.mem||'',t),e:memEnd(v.p.until,c.mem||'',t)}))(dayOf(Date.now()))}:{})});
  const k=s&&useCard&&!free&&cust!=='w'?Math.min(qty,Math.floor(c.bal/s)):0;
  if(k)row(k,'card');if(qty-k)row(qty-k,'pay');
  if(v.p.gives&&useCard&&cust!=='w')fill(act,cust,act);return free?0:qty-k}
@@ -519,7 +532,7 @@ const fresh=()=>({cm:'out',lg:'',lgOn:false,front:PHONE.matches?'a':'c',lv:'list
 const baht=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('en-US')+' ฿',num=q=>{const w=Math.floor(q/4),f=['','¼','½','¾'][q%4];return (w||!f?w:'')+f},left=q=>num(q)+(q<=4&&q>0?' stamp':' stamps')+' left';
 const b=(a,v,t,c='',x='')=>`<button data-a="${a}" data-v="${esc(v)}" class="${c}" ${x}>${t}</button>`;
 const over=c=>c.over?`<span class="warn">${num(c.over)} stamp${c.over>4?'s':''} too many used</span>`:'';
-const info=c=>{return [c.bal?left(c.bal):'No card',over(c),memText(c),isTab(c.id)?'Tab '+tabSum(c.id)+(tabAge(c.id)?' <span class="warn">'+tabAge(c.id)+'</span>':''):'',cardUnpaid(c.id)?'<span class="warn">Card not paid</span>':c.owed?'<span class="warn">Card not paid, on another device</span>':''].filter(Boolean).join('<br>')};
+const info=c=>{return [c.bal?left(c.bal):'No card',over(c),memWarn(c),isTab(c.id)?'Tab '+tabSum(c.id)+(tabAge(c.id)?' <span class="warn">'+tabAge(c.id)+'</span>':''):'',cardUnpaid(c.id)?'<span class="warn">Card not paid</span>':c.owed?'<span class="warn">Card not paid, on another device</span>':''].filter(Boolean).join('<br>')};
 const home=()=>{S.cur=S.front==='c'?'w':null;S.view='';S.want='';S.pick=S.pay=S.paper=S.dc=false;S.use=true;S.dept='Most sold';S.find='';S.vp=null;S.sel=[];S.multi=false};
 /* The tab of a tourist moves to a name before a beer card or a membership is added. */
 const newOne=(n,lg)=>{const a=uid(),c=save(a,'customer',{name:n});if(lg)arrived(c.id,arrive(a,c.id));else A.open(c.id)};
@@ -581,7 +594,7 @@ const A={
  fixit(v){openFix(v)},
  fixback(){S.fx=null;S.view='list'},
  fixwho(){S.fx.who=!S.fx.who},
- fixto(v){const f=S.fx,t=when(D.byId.get(f.id));if(f.pay&&v!==f.cust)f.lines=f.lines.map(({price,full,why,...l})=>({...l,...again({...l,price,full,why},v,t)}));f.cust=v;S.fx.who=false},
+ fixto(v){const f=S.fx,t=when(D.byId.get(f.id));if(f.pay&&v!==f.cust)f.lines=f.lines.map(({price,full,why,mem,...l})=>({...l,...again({...l,price,full,why},v,t)}));f.cust=v;S.fx.who=false},
  fixqty(v){const [i,n]=v.split(':').map(Number),l=S.fx.lines[i];if(!l||n>200)return;l.qty=n;if(n<1)S.fx.lines.splice(i,1)},
  fixsave(){saveFix()},
  add(v){if(S.view==='fix'){fixAdd(v);S.vp=null;S.find='';return}
@@ -895,7 +908,7 @@ function phBar(c,t,G){if(S.pay)return `<div class="phbar cr"><span>To pay <b>${b
 function order(c){const w=c.id==='w',G=groups(c.id),t=sum(openOf(c.id));
  const lines=G.map((g,i)=>`<div class="ln">${b('rem',i,'−','',`aria-label="Remove one ${esc(g.l.name)}"`)}<input type="number" inputmode="numeric" min="0" max="200" value="${g.qty}" data-n="${i}" aria-label="How many ${esc(g.l.name)}"><span>${esc(g.l.name)}${g.l.how==='card'?'<small>On card</small>':g.l.gives&&g.l.price?'<small class="warn">Not paid yet</small>':''}${g.l.how==='pay'&&g.l.why?`<small class="dsc">${esc(g.l.why)}</small>`:''}</span><span>${g.l.how==='card'?num(g.l.stamps*g.qty)+' st.':(g.l.why?`<small style="text-align:right"><s>${baht(g.l.full*g.qty)}</s></small>`:'')+baht(g.l.price*g.qty)}</span></div>`).join('')||'<p>Nothing yet. Tap a drink.</p>';
  const foot=S.pay?`<p style="margin:0 0 6px">Cash received</p><div class="row">${[...new Set([t,500,1000,2000,3000])].filter(v=>v>=t).slice(0,4).map(v=>b('done',v,v===t?'Exact':baht(v),v===t?'yes':'')).join('')}</div>`:openOf(c.id).length?b(S.front==='d'&&!w&&t?'paynow':'pay','all|'+c.id,t?'Pay now '+baht(t):'Done','go wide')+(w?b('pick','','Put on a name','wide'):b('back','','Keep on tab','wide')):w?'':b('back','','Done','go wide');
- return `<div class="row oh">${S.front==='d'?b('back','','← Back<span class="wd"> to the list</span>','backb'):''}<h2>${esc(c.name)}</h2>${c.bal?`<b>${left(c.bal)}</b>`:''}${over(c)}${memText(c)?`<b>${memText(c)}</b>`:''}<span class="sp"></span>${c.bal?b('use','',S.use?'Using beer card':'Paying full price','',`aria-pressed="${S.use}"`):''}${b('dc','',discOf(c.id)?'Discount '+discOf(c.id)+'%':'Discount',discOf(c.id)?'hi':'',`aria-expanded="${!!S.dc}"`)}${w?'':b('paper','','Add paper card')}${w&&S.front==='c'||S.front==='d'?'':b('back','','Back')}</div>
+ return `<div class="row oh">${S.front==='d'?b('back','','← Back<span class="wd"> to the list</span>','backb'):''}<h2>${esc(c.name)}</h2>${c.bal?`<b>${left(c.bal)}</b>`:''}${over(c)}${memText(c)?`<b>${memTag(c)}</b>`:''}<span class="sp"></span>${c.bal?b('use','',S.use?'Using beer card':'Paying full price','',`aria-pressed="${S.use}"`):''}${b('dc','',discOf(c.id)?'Discount '+discOf(c.id)+'%':'Discount',discOf(c.id)?'hi':'',`aria-expanded="${!!S.dc}"`)}${w?'':b('paper','','Add paper card')}${w&&S.front==='c'||S.front==='d'?'':b('back','','Back')}</div>
  ${S.dc?discBox(c):''}${S.paper?`<div class="tick" style="margin-top:12px"><b>How many stamps are left on the paper card?</b><div class="row" style="margin-top:8px">${Array.from({length:12},(_,i)=>b('paperset',(i+1)*4,i+1)).join('')}</div></div>`:''}
  <div class="ord"><div><input id="find" value="${esc(S.find)}" aria-label="Find item" placeholder="Find item" autocomplete="off" style="width:100%;margin-top:12px"><div id="sell">${sell(c)}</div></div><div class="tick" style="margin-top:12px"><div class="tot"><span>To pay</span><span>${baht(t)}</span></div>${tabAge(c.id)?`<p class="warn" style="margin:0 0 8px">Open tab ${tabAge(c.id)}</p>`:''}${foot}<div class="lines">${lines}</div>${S.front==='d'?feeBox(c):''}</div></div>${phBar(c,t,G)}`}
 function report(){const byId=D.byId,late=lateFixes(),pays=D.live.filter(e=>e.type==='pay'&&today(when(e))),dep={Bar:0,Play:0,Shop:0},cnt=Object.create(null);
@@ -987,7 +1000,7 @@ function nightEnd(P){const H=held(),wait=P.filter(p=>!p.paid).length,done=D.live
    The first receipt stays in the list as Corrected. A new one takes its place, on the same day. */
 const fixTotal=f=>f.lines.reduce((t,l)=>t+l.price*l.qty,0);
 function openFix(id){const e=D.byId.get(id),pay=e.type==='pay',L=pay?e.refs.map(r=>D.byId.get(r)):[e],m=new Map();
- L.forEach(l=>{const k=[l.item,l.price,l.why].join('|'),g=m.get(k);if(g)g.qty+=l.qty;else m.set(k,{item:l.item,name:l.name,dept:l.dept,price:l.price,...(l.why?{full:l.full,why:l.why}:{}),qty:l.qty,stamps:l.stamps||0,gives:l.gives||0,hold:l.hold||0,...(l.cost!=null?{cost:l.cost}:{})})});
+ L.forEach(l=>{const k=[l.item,l.price,l.why].join('|'),g=m.get(k);if(g)g.qty+=l.qty;else m.set(k,{item:l.item,name:l.name,dept:l.dept,price:l.price,...(l.why?{full:l.full,why:l.why}:{}),qty:l.qty,stamps:l.stamps||0,gives:l.gives||0,hold:l.hold||0,...(l.cost!=null?{cost:l.cost}:{}),...(l.mem?{mem:l.mem}:{})})});
  S.fx={id,pay,cust:e.cust,lines:[...m.values()],who:false,first:JSON.stringify([e.cust,[...m.values()].map(l=>[l.item,l.price,l.qty])])};S.view='fix';S.find='';S.dept='Most sold';S.vp=null}
 const fixChanged=f=>JSON.stringify([f.cust,f.lines.map(l=>[l.item,l.price,l.qty])])!==f.first;
 function fixAdd(v){const f=S.fx,x=VAR[v],s=cost(x),P=priceFor(f.cust,v,when(D.byId.get(f.id))),row={item:v,name:x.label,dept:x.p.dept,...P,qty:1,stamps:f.pay?0:s,gives:x.p.gives||0,hold:x.p.hold||0,...(x.p.def?.cost!=null?{cost:x.p.def.cost}:{})};
@@ -1139,11 +1152,11 @@ function loginDraw(){const el=$('login'),names=Object.keys(AU.off||{}).sort();if
  <div class="kp">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-l="n" data-v="${n}">${n}</button>`).join('')}<button type="button" data-l="clear" style="font-size:17px">Clear</button><button type="button" data-l="n" data-v="0">0</button><button type="button" data-l="del" aria-label="Take away the last number">⌫</button></div>
  <button type="button" class="go wide big" data-l="go" ${L1.busy||L1.pin.length<4?'disabled':''}>${L1.busy?'Checking…':'Log in'}</button></form>`)}
 function gate(msg){const lock=!inNow();if(lock&&!document.body.classList.contains('lock')){S=fresh();draw();scrollTo(0,0)}document.body.classList.toggle('lock',lock);if(lock){if(msg)L1.msg=msg;loginDraw()}}
-function letIn(name,until,more){Object.assign(AU,{name,until,...more});auSave();L1={name:'',pin:'',msg:'',busy:false,other:false};try{names();crew();cardPeople()}catch(e){}S=fresh();document.body.classList.remove('lock');draw();scrollTo(0,0);cardSoon()}
+function letIn(name,until,more){Object.assign(AU,{name,until,...more});auSave();L1={name:'',pin:'',msg:'',busy:false,other:false};try{derive();names();crew();cardPeople()}catch(e){}S=fresh();document.body.classList.remove('lock');draw();scrollTo(0,0);cardSoon()}
 function logOut(){if(AU.token&&server())srv({do:'logout',token:AU.token});Object.assign(AU,{name:'',token:'',until:0});auSave();gate()}
 async function logIn(){const name=L1.name.trim(),pin=L1.pin;if(L1.busy)return;if(!name){L1.msg='Type your name too.';loginDraw();return}
  AU.dev=AU.dev||hex(16);L1.busy=true;L1.msg='';loginDraw();const r=await srv({do:'login',name,pin,dev:AU.dev});L1.busy=false;L1.pin='';
- if(r.ok){const salt=hex(16),off={...(AU.off||{})};try{off[r.name]={salt,hash:await scramble(pin,salt)}}catch(e){off[r.name]={}}
+ if(r.ok){keepMem(r);const salt=hex(16),off={...(AU.off||{})};try{off[r.name]={salt,hash:await scramble(pin,salt)}}catch(e){off[r.name]={}}
   /* Someone who is no longer in the tab cannot open the till without internet either. */
   Object.keys(off).forEach(n=>{if(!r.staff.some(p=>p.name===n))delete off[n]});checked=Date.now();letIn(r.name,Date.now()+r.left,{token:r.token,staff:r.staff,...(r.people?.length?{people:r.people}:{}),off,offn:0,offw:0});return}
  if(r.off||r.busy){const o=Object.entries(AU.off||{}).find(([n])=>n.toLowerCase()===name.toLowerCase());
@@ -1155,8 +1168,10 @@ async function logIn(){const name=L1.name.trim(),pin=L1.pin;if(L1.busy)return;if
  loginDraw()}
 /* New customers and last visits go to the tab, and the tab comes back. Every half minute at most, and only when there is something to say or five minutes have passed. */
 let told=0,telling=false;
+/* The member sheet could not be read this time: what was known before still counts. */
+function keepMem(r){if(r.mem===false)r.people?.forEach(x=>{const o=(AU.people||[]).find(p=>ck(p.n)===ck(x.n));if(o?.m)x.m=o.m})}
 async function tellTab(){if(telling||!inNow()||!AU.token||!server()||Date.now()-told<25e3)return;const list=news();if(!list.length&&Date.now()-told<3e5)return;telling=true;told=Date.now();const t=AU.token,r=await srv({do:'save',token:t,list});telling=false;
- if(!r.ok||AU.token!==t||!r.people)return;const same=JSON.stringify(r.people)===JSON.stringify(AU.people);AU.people=r.people;auSave();if(!same){try{names();crew()}catch(e){}if(!S.ask&&!document.activeElement?.matches?.('input,select,textarea')&&!S.fr)draw()}}
+ if(!r.ok||AU.token!==t||!r.people)return;keepMem(r);const same=JSON.stringify(r.people)===JSON.stringify(AU.people);AU.people=r.people;auSave();if(!same){derive();try{names();crew()}catch(e){}if(!S.ask&&!document.activeElement?.matches?.('input,select,textarea')&&!S.fr)draw()}}
 /* The shared beer cards: tell the tab what is new here, and hear what is new from the other devices.
    A login script that does not know beer cards yet answers no; then the cards stay on this device and it asks again later. */
 let cState='',cBusy=false,cWait=0,cTimer=0,cFull=true,finger=false;
@@ -1187,7 +1202,7 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='ad42a4ca9b21',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
+const BUILD='500589447aec',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
 function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:cardNews().length+stockNews().length;sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
  el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
