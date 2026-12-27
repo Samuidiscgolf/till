@@ -257,7 +257,7 @@ let VAR={};
 function items(live){VAR=Object.create(null);PRODUCTS.forEach(p=>p.variants.forEach(v=>{VAR[v.id]={...v,p,label:label(p,v)}}));
  const defs=new Map(),ever=new Map(),stock=new Map(Object.entries(START_STOCK));
  const define=d=>{defs.set(d.id,d);const m=ever.get(d.id)||new Map();shopVariants(d).forEach(v=>m.set(v.id,v));ever.set(d.id,m)};
- const own=new Map();SHOP.forEach(define);const at=e=>e.taken||when(e);[...live,...farStock()].sort((a,b)=>at(a)-at(b)).forEach(e=>{if(SR.from&&isStock(e)&&at(e)<=SR.from)return;if(e.type==='item')define(e.def);if(e.type==='baritem')own.set(e.def.id,e.def);if(e.type==='stock')stock.set(e.v,e.set);if(e.type==='delivery')stock.set(e.v,(stock.get(e.v)||0)+e.add);if(e.type==='line'&&(e.item.startsWith('shop:')||stock.has(e.item)))stock.set(e.item,(stock.get(e.item)||0)-e.qty)});
+ const own=new Map();SHOP.forEach(define);const at=e=>e.taken||when(e);[...live,...farStock()].sort((a,b)=>at(a)-at(b)).forEach(e=>{if(SR.from?isStock(e)&&at(e)<=SR.from:e.o)return;if(e.type==='item')define(e.def);if(e.type==='baritem')own.set(e.def.id,e.def);if(e.type==='stock')stock.set(e.v,e.set);if(e.type==='delivery')stock.set(e.v,(stock.get(e.v)||0)+e.add);if(e.type==='line'&&(e.item.startsWith('shop:')||stock.has(e.item)))stock.set(e.item,(stock.get(e.item)||0)-e.qty)});
  const shop=[...defs.values()].map(d=>{const now=new Set(shopVariants(d).map(v=>v.id)),p={id:d.id,name:d.name,dept:'Shop',cat:'Shop',hidden:d.hidden,def:d};
   const all=[...ever.get(d.id).values()].map(v=>({...v,price:d.price}));all.forEach(v=>{VAR[v.id]={...v,p,label:label(p,v)}});
   p.variants=all.filter(v=>now.has(v.id)||stock.get(v.id));return p});
@@ -277,7 +277,7 @@ const AKEY='sdgtill-own1-login';let AU={};try{AU=JSON.parse(localStorage.getItem
 const uid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
 function load(){EV=[];saveError='';try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(KEY))EV.push(JSON.parse(localStorage.getItem(k)))}}catch(e){saveError='Cannot read saved data on this device.'}
  EV.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));lastT=EV.length?EV[EV.length-1].t:0;derive()}
-function save(act,type,data){const e={id:uid(),t:lastT=Math.max(lastT+1,Date.now()),act,type,...(AU.name?{u:AU.name}:{}),...data};
+function save(act,type,data){const e={id:uid(),t:lastT=Math.max(lastT+1,Date.now()),act,type,...(AU.name?{u:AU.name}:{}),...(['pay','payout','cash'].includes(type)&&!data.seed&&keeps()?{kp:1}:{}),...data};
  if(!trying){localStorage.setItem(KEY+e.id,JSON.stringify(e));wrote.push(e.id)}EV.push(e);derive();return e}
 /* A corrected sale keeps the time of the real sale in "at". The row itself is saved when the correction is made. */
 const when=e=>e.at||e.t;let wrote=[],takenAt=0,trying=false;
@@ -295,17 +295,55 @@ const crLoad=()=>{try{const x=JSON.parse(localStorage.getItem(CKEY));if(x&&x.row
 const SKEY='sdgtill-own1-stock';let SR={cur:0,from:0,rows:{}},OWN=new Set();
 const srLoad=()=>{try{const x=JSON.parse(localStorage.getItem(SKEY));if(x&&x.rows)SR=x}catch(e){}},srSave=()=>{try{localStorage.setItem(SKEY,JSON.stringify(SR))}catch(e){}};
 const takenT=e=>e.taken||when(e),isStock=e=>e.type==='stock'||e.type==='delivery'||e.type==='line';
-function stockNews(){if(!SR.from)return [];const out=[];for(const e of EV){if(!isStock(e)||takenT(e)<=SR.from)continue;const i=e.type==='line'?e.item:e.v,V=VAR[i];if(e.type==='line'&&!(i.startsWith('shop:')||V?.p.pack||D.stock.has(i)))continue;
+function stockNews(){if(!SR.from)return [];const out=[],T=touched();for(const e of EV){if(e.o&&!T.has(e.id)||!isStock(e)||takenT(e)<=SR.from)continue;const i=e.type==='line'?e.item:e.v,V=VAR[i];if(e.type==='line'&&!(i.startsWith('shop:')||V?.p.pack||D.stock.has(i)))continue;
   const id='r'+e.id,o=SR.rows[id],x=D.dead.has(e.id)?1:0;if(o?o.x===x:x)continue;const q=e.type==='stock'?e.set:e.type==='delivery'?e.add:-e.qty;if(e.type!=='stock'&&!q)continue;
   out.push({id,t:takenT(e),k:e.type==='stock'?'c':e.type==='delivery'?'d':'s',i,l:V?.label||e.name||i,q,x,u:e.u||''})}
  return out}
 /* The rows of the other devices, in the shape of the till's own rows. */
 function farStock(){const out=[];if(SR.from)for(const k in SR.rows){const r=SR.rows[k];if(r.x||r.t<=SR.from||OWN.has(k.slice(1)))continue;out.push(r.k==='c'?{type:'stock',v:r.i,set:r.q,t:r.t}:r.k==='d'?{type:'delivery',v:r.i,add:r.q,t:r.t}:{type:'line',item:r.i,qty:-r.q,t:r.t})}return out}
+/* ===== SHARED SALES =====
+   Every sale, payment and cash movement is also a row in the tab Till Sales. The rows of the other devices are saved here as rows of the till's own kind, marked o, so receipts, open tabs, the league list and the cash are the same everywhere.
+   There is one cash box. SL.upto = how far this device has told, SL.cur = how far it has read, SL.from = when the sharing began. A pay row waits in SL.hold until the rows it pays for are here. */
+const SLKEY='sdgtill-own1-sales';let SL={from:0,clean:0,cur:0,upto:0,hold:[]};
+const slLoad=()=>{try{const x=JSON.parse(localStorage.getItem(SLKEY));if(x&&x.hold)SL=x}catch(e){}},slSave=()=>localStorage.setItem(SLKEY,JSON.stringify(SL));
+const SHARED=new Set(['line','pay','payout','cash','count','hand','void','paper','discount','flag','checked','member','setting','customer']);
+/* A quick sale is only shared when it is paid. Settings stay on the device, except which league it is tonight. */
+const tells=e=>SHARED.has(e.type)&&!e.o&&!(e.seed&&e.type!=='pay')&&!(e.type==='setting'&&e.key!=='night')&&!(e.type==='customer'&&!e.tourist)&&!(e.type==='discount'&&e.cust==='w')&&!(e.type==='line'&&e.cust==='w'&&!D.paid.has(e.id));
+const stateOf=e=>D.dead.has(e.id)?(D.fixed.has(e.id)?'Corrected':'Taken back'):e.type==='pay'?'Paid':e.type==='line'?(e.how==='card'?'Beer card':D.paid.has(e.id)?'Paid':'On tab'):'';
+function salesRow(e){const c=e.cust&&D.byId.get(e.cust),n=e.cust==='w'?'Quick sale':c?.name||'',{id,o,cust,was,...x}=e;if(cust)Object.assign(x,cust==='w'?{cust}:c?.tourist?{cust,tc:1}:{n});if(was){const {cust:_,...y}=was;x.was=y}
+ const T=e.type,L=T==='pay'?groupLines(e.refs.map(r=>D.byId.get(r)).filter(Boolean)).map(i=>i.qty+' × '+i.name).join(', '):T==='line'?e.name:T==='cash'?e.cat:T==='payout'||T==='customer'?e.name:T==='hand'?e.who:T==='paper'?num(e.q)+' stamps':T==='discount'?e.pct+'%':T==='flag'?e.reason:'';
+ return {id:'r'+id,t:e.t,w:when(e),k:T,n,l:L,c:T==='line'?e.qty:'',a:T==='line'?(e.how==='card'?0:e.price*e.qty):T==='cash'?(e.dir==='in'?1:-1)*e.amount:['pay','payout','count','hand'].includes(T)?e.amount:'',s:stateOf(e),u:e.u||'',o:e.note||'',d:JSON.stringify(x)}}
+/* What this device has done since last time, whole steps at a time, and the new status of the rows it changed. */
+function salesNews(max=150){if(!SL.from)return {rows:[],upto:0,left:0};const m=new Map(),known=x=>x.o||x.t>SL.from&&x.t<=SL.upto&&!(x.type==='line'&&x.cust==='w');let upto=SL.upto,act=null,left=0;
+ const put_=e=>{if(m.get(e.id)?.d)return;const c=D.byId.get(e.cust);if(c?.tourist&&!known(c))m.set(c.id,salesRow(c));m.set(e.id,salesRow(e))},mark=(x,d=0)=>{if(!x||d>4)return;if(!m.has(x.id)&&known(x)&&stateOf(x))m.set(x.id,{id:'r'+x.id,s:stateOf(x)});if(x.type==='void'||x.type==='pay')x.refs.forEach(r=>mark(D.byId.get(r),d+1))};
+ /* The first time, tabs that were already open come along, so everyone can see them and take the money. */
+ if(!SL.upto){upto=1;D.open.forEach(l=>{if(!l.o&&l.t<=SL.from&&tells(l))put_(l)})}
+ for(const e of EV){if(e.o||e.t<=SL.upto||e.t<=SL.from)continue;const s=tells(e);if(m.size>=max&&e.act!==act){if(s)left++;continue}upto=e.t;act=e.act;if(!s)continue;
+  if(e.type==='pay')e.refs.forEach(r=>{const l=D.byId.get(r);if(!l)return;if(known(l))mark(l);else put_(l)});if(e.type==='void')e.refs.forEach(r=>mark(D.byId.get(r)));put_(e)}
+ return {rows:[...m.values()],upto,left}}
+/* Saves the rows of the other devices. The names decide who it is, because every device has its own customer numbers. */
+function salesTake(rows){const have=new Map(EV.map(e=>[e.id,e])),by=new Map();D.people.forEach(p=>{if(!p.tourist&&p.id!=='w')by.set(ck(p.name),p.id)});(AU.people||[]).forEach(x=>{const id=by.get(ck(x.n));if(id)x.a?.forEach(a=>{if(!by.has(ck(a)))by.set(ck(a),id)})});
+ let wait=[...SL.hold,...rows],n=0,more=true;
+ while(more){more=false;const rest=[];for(const r of wait){const id=String(r.id).slice(1);if(have.has(id)||!/^[a-f0-9]{24}$/.test(id))continue;let x;try{x=JSON.parse(r.d)}catch(e){continue}if(!SHARED.has(x?.type)||!(x.t>0)||typeof x.act!=='string')continue;
+   const {n:nm,tc,was,...e}=x;if(tc&&!have.has(e.cust)||e.type==='pay'&&!(Array.isArray(e.refs)&&e.refs.every(k=>have.has(k)))){rest.push(r);continue}
+   if(e.type==='void'&&!Array.isArray(e.refs))continue;if(['line','paper','discount','member'].includes(e.type)&&!nm&&!e.cust)continue;
+   for(const k of ['qty','price','amount','received','stamps','gives','hold','q','pct','diff','full','cost'])if(e[k]!=null&&typeof e[k]!=='number')e[k]=Number(e[k])||0;
+   if(nm){let c=by.get(ck(nm));if(!c){c=save('seed','customer',{name:String(nm).slice(0,40),seed:true}).id;by.set(ck(nm),c);have.set(c,1)}e.cust=c}
+   if(was)e.was={...was,cust:e.cust};const row={id,...e,o:1};localStorage.setItem(KEY+id,JSON.stringify(row));EV.push(row);have.set(id,row);n++;more=true}
+  wait=rest}
+ SL.hold=wait.slice(-400);if(n){EV.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));lastT=EV[EV.length-1].t;derive()}return n}
+/* tillClearSales in the script was run: everything sold before that moment goes away here too. */
+function salesClean(t){const old=e=>e.t<=t||e.type==='pay'&&e.refs.some(r=>(D.byId.get(r)?.t??0)<=t);EV.filter(e=>old(e)&&SHARED.has(e.type)&&e.type!=='member'&&!(e.type==='customer'&&!e.tourist)&&!(e.type==='setting'&&e.key!=='night')).forEach(e=>localStorage.removeItem(KEY+e.id));load()}
+/* Rows of other devices that this device has changed. Only those are told again to the tabs for beer cards and stock. */
+const touched=()=>{const T=new Set(),go_=(r,d)=>{T.add(r);const x=D.byId.get(r);if(d<4&&(x?.type==='pay'||x?.type==='void'))x.refs.forEach(k=>go_(k,d+1))};EV.forEach(e=>{if(!e.o&&(e.type==='void'||e.type==='pay'))e.refs.forEach(r=>go_(r,0))});return T};
+/* One cash box for everybody. kp = the seller keeps the money for now, usually on a phone, until it is handed over. */
+const KKEY='sdgtill-own1-keeps',keeps=()=>{try{const x=localStorage.getItem(KKEY);if(x)return x==='1';localStorage.setItem(KKEY,PHONE.matches?'1':'0')}catch(e){}return PHONE.matches};
+function holds(){const m=new Map(),add=(u,n)=>m.set(u,(m.get(u)||0)+n);EV.forEach(e=>{if(D.dead.has(e.id)&&!D.replaced.has(e.id))return;if(e.kp&&e.u)add(e.u,e.type==='pay'?e.diff??e.amount:e.type==='payout'||e.dir==='out'?-e.amount:e.amount);if(e.type==='hand')add(e.who,-e.amount)});return m}
 const cln=(s,n=40)=>String(s??'').replace(/[\u0000-\u001f]/g,' ').replace(/^[\s=+\-@']+/,'').replace(/\s+/g,' ').trim().slice(0,n).trim();
 const onCardRow=e=>e.type==='paper'?e.q>0:e.type==='line'&&(e.gives>0||e.how==='card'&&e.stamps>0),counts=e=>when(e)>CR.from;
 /* Rows that the tab does not have yet, or has in another state. Compared every time, so nothing is lost without internet and nothing counts twice. */
-function cardNews(){const main=n=>(AU.people||[]).find(x=>x.a?.some(a=>ck(a)===ck(n)))?.n||n,out=[];
- for(const e of EV){if(!onCardRow(e)||e.cust==='w'||!counts(e))continue;const c=D.byId.get(e.cust);if(!c||c.tourist)continue;
+function cardNews(){const main=n=>(AU.people||[]).find(x=>x.a?.some(a=>ck(a)===ck(n)))?.n||n,out=[],T=touched();
+ for(const e of EV){if(e.o&&!T.has(e.id)||!onCardRow(e)||e.cust==='w'||!counts(e))continue;const c=D.byId.get(e.cust);if(!c||c.tourist)continue;
   const id='r'+e.id,o=CR.rows[id],x=D.dead.has(e.id)?1:0,b_=e.type==='line'&&e.gives>0,p=b_&&e.price>0&&!D.paid.has(e.id)?0:1,n=cln(main(c.name));if(!n||!o&&x)continue;
   if(!o||o.x!==x||o.p!==p||o.n!==n)out.push({id,t:when(e),n,k:e.type==='paper'?'p':b_?'b':'d',i:e.item||'',l:e.type==='paper'?'Paper card':e.name,c:e.qty||1,q:e.type==='paper'?e.q:b_?e.gives*e.qty:-e.stamps*e.qty,x,p,u:e.u||''})}
  return out}
@@ -374,8 +412,8 @@ function derive(){const dead=new Set();for(let i=EV.length-1;i>=0;i--){const e=E
  people.forEach(p=>{p.often=days.get(p.id).size});
  const disc=new Map(),pics=new Map();live.forEach(e=>{if(e.type==='discount')disc.set(e.cust+'|'+e.day,e.pct)});live.forEach(e=>{if(e.type==='pic'){if(e.pic)pics.set(e.item,e);else pics.delete(e.item)}});
  const lines=live.filter(e=>e.type==='line'),flags=new Map();live.forEach(e=>{if(e.type==='flag')flags.set(e.ref,e);if(e.type==='checked')flags.delete(e.ref)});
- const byId=new Map(EV.map(e=>[e.id,e])),fixed=new Set(),replaced=new Set();live.forEach(e=>{if(e.type==='void'&&e.fix)fixed.add(e.fix);if(e.type==='pay')for(let c=e.corrects;c;c=byId.get(c)?.corrects)replaced.add(c)});
- D={...list,far,lost,pics,disc,byId,fixed,replaced,flags,live,dead,paid,people,set,lines,open:lines.filter(l=>l.how==='pay'&&!paid.has(l.id))}}
+ const byId=new Map(EV.map(e=>[e.id,e])),fixed=new Set(),replaced=new Set(),twice=new Set();{const P=new Map();live.forEach(e=>{if(e.type==='pay'&&e.amount)e.refs.forEach(r=>{if(P.has(r))twice.add(e.id).add(P.get(r));P.set(r,e.id)})})}live.forEach(e=>{if(e.type==='void'&&e.fix)fixed.add(e.fix);if(e.type==='pay')for(let c=e.corrects;c;c=byId.get(c)?.corrects)replaced.add(c)});
+ D={...list,far,lost,pics,disc,byId,fixed,replaced,twice,flags,live,dead,paid,people,set,lines,open:lines.filter(l=>l.how==='pay'&&!paid.has(l.id))}}
 const day=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()},today=t=>day(t)===day(Date.now());
 const who=id=>D.people.get(id),openOf=id=>D.open.filter(l=>l.cust===id),stampsToday=id=>D.lines.filter(l=>l.cust===id&&l.how==='card'&&today(when(l)));
 const sum=L=>L.reduce((t,l)=>t+l.price*l.qty,0),cost=v=>v.p.soft&&!D.set.soft?0:v.p.stamps||0;
@@ -384,7 +422,7 @@ const oldest=id=>Math.min(...openOf(id).filter(l=>l.price).map(when)),midnight=t
 /* Open tabs: something to pay, or free items that nobody has closed yet. Drinks on a beer card are not on a tab. */
 const isTab=id=>openOf(id).length>0,tabSum=id=>{const t=sum(openOf(id));return t?baht(t):'Free'},tabStart=id=>{const t=oldest(id);return t===Infinity?Math.min(...openOf(id).map(when)):t};
 /* A free tab from an earlier day that nobody closed is closed by itself, as a receipt of 0 baht on its own day. If money is owed from before, everything stays together until it is paid. */
-function closeFree(){D.people.forEach(p=>{const L=openOf(p.id).filter(l=>!today(when(l)));if(L.length&&!sum(L))save('seed','pay',{cust:p.id,refs:L.map(l=>l.id),amount:0,received:0,method:'cash',at:Math.max(...L.map(when)),seed:true})})}
+function closeFree(){D.people.forEach(p=>{const A_=openOf(p.id).filter(l=>!today(when(l))),L=A_.filter(l=>!l.o);if(L.length&&!sum(A_))save('seed','pay',{cust:p.id,refs:L.map(l=>l.id),amount:0,received:0,method:'cash',at:Math.max(...L.map(when)),seed:true})})}
 const tabAge=id=>{const t=oldest(id);if(t===Infinity||today(t))return '';const d=Math.round((midnight(Date.now())-midnight(t))/864e5);return d===1?'since yesterday':'since '+nice(t)+', '+d+' days'};
 const cardUnpaid=id=>openOf(id).some(l=>l.gives&&l.price>0);
 
@@ -481,7 +519,7 @@ function expected(){let sum=0,counted=false;EV.forEach(e=>{if(D.dead.has(e.id)&&
 const lateFixes=()=>EV.filter(e=>e.type==='pay'&&e.corrects&&(!D.dead.has(e.id)||D.replaced.has(e.id))&&today(e.t)&&!today(when(e))).reduce((t,e)=>t+e.diff,0);
 const moved=dir=>D.live.filter(e=>e.type==='cash'&&e.dir===dir&&today(e.t));
 const round10=n=>Math.round(n/10)*10;
-function lastAct(){for(let i=EV.length-1;i>=0;i--){const e=EV[i];if(!e.undo&&!e.seed&&!D.dead.has(e.id)&&today(e.t))return e.act}return null}
+function lastAct(){for(let i=EV.length-1;i>=0;i--){const e=EV[i];if(!e.o&&!e.undo&&!e.seed&&!D.dead.has(e.id)&&today(e.t))return e.act}return null}
 /* Says in words what one step did, so Undo can tell what it takes back. */
 function tell(E){const name=id=>id==='w'?'Quick sale':D.byId.get(id)?.name||'?',one=t=>E.find(e=>e.type===t),out=[];let e;
  if(E.some(x=>x.type==='void'&&x.fix))return 'Correction taken back. The first receipt counts again.';
@@ -489,6 +527,7 @@ const paidNow=one('pay'),both=paidNow&&paidNow.refs.every(r=>E.some(x=>x.id===r)
  if(!both&&(e=paidNow))return 'Payment taken back: '+name(e.cust)+', '+baht(e.amount)+'. It is not paid now.';
  if(e=one('payout'))return 'Payout taken back: '+e.name+', '+baht(e.amount)+'.';
  if(e=one('cash'))return (e.dir==='in'?'Pay in':'Pay out')+' taken back: '+e.cat+', '+baht(e.amount)+'.';
+ if(e=one('hand'))return 'Handing over taken back: '+e.who+', '+baht(e.amount)+'.';
  if(e=one('count'))return 'Count taken back: '+baht(e.amount)+'.';
  if(one('flag'))return 'The mark on the receipt is taken away.';
  if(one('checked'))return 'The receipt is marked again.';
@@ -511,7 +550,7 @@ const paidNow=one('pay'),both=paidNow&&paidNow.refs.every(r=>E.some(x=>x.id===r)
  const p=E.flatMap(x=>x.type==='void'?x.refs:[]).map(r=>D.byId.get(r)).find(x=>x?.type==='pay');if(p&&!paidNow&&!out.length)out.push(name(p.cust)+' has paid '+baht(p.amount)+' again.');
  return out.join(' ')||'Last change taken back.'}
 /* Takes back the last step of today and returns what it was, or an empty text. */
-function undo(){const a=lastAct();if(!a)return '';const E=EV.filter(e=>e.act===a),t=tell(E);save(uid(),'void',{undo:true,refs:E.map(e=>e.id)});return t}
+function undo(){const a=lastAct();if(!a)return '';const E=EV.filter(e=>e.act===a&&!e.o);{const p=D.live.find(p=>p.o&&p.type==='pay'&&p.refs.some(r=>E.some(e=>e.id===r)));if(p)return 'Not taken back. '+(p.u||'Someone')+' has already taken the money for it on another device. Fix it under Receipts.'}const t=tell(E);save(uid(),'void',{undo:true,refs:E.map(e=>e.id)});return t}
 /* Everyone in the tab. Only what is new there is saved, so a fee changed in the till stays until the tab is changed. */
 const LGN={'member 200':true,'guest 400':false,'not playing':'off'},ck=n=>n.replace(/\s+/g,' ').trim().toLowerCase();
 function names(){const by=new Map([...D.people.values()].map(p=>[ck(p.name),p])),crewed=new Set((AU.staff||[]).map(p=>ck(p.cust||p.name))),last=new Map();EV.forEach(e=>{if(e.type==='member'&&e.sheet)last.set(e.cust,e.value)});
@@ -692,7 +731,10 @@ const A={
   const a=round10(raw),t='Give '+n+' '+baht(a)+(a!==raw?' (rounded from '+baht(raw)+')':'');S.pn=n;S.pa=raw;sure('League payout: '+t,()=>{save(uid(),'payout',{name:n,amount:a,typed:raw});S.pn=S.pa='';S.msg='✓ Saved. '+t+'.'})},
  cust(){S.custOn=!S.custOn},
  soft(){save(uid(),'setting',{key:'soft',value:!D.set.soft})},
- wipe(){if(!S.wipe){S.wipe=true;return}Object.keys(localStorage).filter(k=>k.startsWith(KEY)).forEach(k=>localStorage.removeItem(k));load();seed();cardPeople();S=fresh();S.msg='Test data on this device is cleared. Beer cards and stock that are already shared are still there.'}
+ tabgo(v){if(!openOf(v).length)return;if(S.front==='d')S.front='a';A.open(v)},
+ hand(v){const n=holds().get(v)||0;if(n<=0)return;sure(v+' gives '+baht(n)+' to the cash box',()=>{const n=holds().get(v)||0;if(n<=0)return;save(uid(),'hand',{who:v,amount:n});S.msg='✓ '+v+' has handed over '+baht(n)+'.'})},
+ keeps(){localStorage.setItem(KKEY,keeps()?'0':'1')},
+ wipe(){if(!S.wipe){S.wipe=true;return}Object.keys(localStorage).filter(k=>k.startsWith(KEY)).forEach(k=>localStorage.removeItem(k));SL={...SL,cur:0,hold:[]};slSave();load();seed();cardPeople();S=fresh();S.msg='Test data on this device is cleared. What is already shared with the other devices comes back.'}
 };
 /* ===== LINK TO THE LEAGUE SHEET (an idea to try) =====
    Off until someone taps Connect on this device. The league script asks Till Login if the till is logged in, so there is no code. The league PIN is not in this file.
@@ -964,15 +1006,25 @@ function order(c){const w=c.id==='w',G=groups(c.id),t=PV?PV.t:sum(openOf(c.id));
  return `<div class="row oh">${S.front==='d'?b('back','','← Back<span class="wd"> to the list</span>','backb'):''}<h2>${esc(c.name)}</h2>${c.bal?`<b>${left(c.bal)}</b>`:''}${over(c)}${memText(c)?`<b>${memTag(c)}</b>`:''}<span class="sp"></span>${c.bal?b('use','',S.use?'Using beer card':'Paying full price','',`aria-pressed="${S.use}"`):''}${b('dc','',discOf(c.id)?'Discount '+discOf(c.id)+'%':'Discount',discOf(c.id)?'hi':'',`aria-expanded="${!!S.dc}"`)}${w?'':b('paper','','Add paper card')}${w&&S.front==='c'||S.front==='d'?'':b('back','','Back')}</div>
  ${S.dc?discBox(c):''}${S.paper?`<div class="tick" style="margin-top:12px"><b>How many stamps are left on the paper card?</b><div class="row" style="margin-top:8px">${Array.from({length:12},(_,i)=>b('paperset',(i+1)*4,i+1)).join('')}</div></div>`:''}
  <div class="ord"><div><input id="find" value="${esc(S.find)}" aria-label="Find item" placeholder="Find item" autocomplete="off" style="width:100%;margin-top:12px"><div id="sell">${sell(PV?{...c,bal:PV.bal}:c)}</div></div><div class="tick" style="margin-top:12px"><div class="tot"><span>To pay</span><span>${baht(t)}</span></div>${tabAge(c.id)?`<p class="warn" style="margin:0 0 8px">Open tab ${tabAge(c.id)}</p>`:''}${foot}<div class="lines">${lines}</div>${S.front==='d'?feeBox(c):''}</div></div>${phBar(c,t,G)}`}
+function sellers(){const m=new Map(),H=holds(),g=u=>{if(!m.has(u))m.set(u,{u,n:0,st:0,cash:0,gave:0});return m.get(u)};
+ D.lines.forEach(l=>{if(l.u&&today(when(l))&&!isFee(l)){g(l.u).n+=l.qty;if(l.how==='card')g(l.u).st+=l.qty}});
+ EV.forEach(e=>{if(!e.u||!today(e.t)||D.dead.has(e.id)&&!D.replaced.has(e.id))return;if(e.type==='pay')g(e.u).cash+=e.diff??e.amount;if(e.type==='hand')g(e.who).gave+=e.amount});H.forEach((n,u)=>{if(n)g(u)});
+ return [...m.values()].map(x=>({...x,left:H.get(x.u)||0})).sort((x,y)=>(y.u===AU.name)-(x.u===AU.name)||x.u.localeCompare(y.u))}
+function soldBy(){const L=sellers();
+ return `<div class="tick" style="margin:12px 0"><b>Who sold today</b>${L.map(x=>`<div class="pl"><div><b>${esc(x.u)}${x.u===AU.name?' (you)':''}</b><small>${x.n} sold${x.st?', '+x.st+' of them on beer cards':''}<br>Cash taken: ${baht(x.cash)}${x.gave?`<br><span class="ok">✓ Handed over today: ${baht(x.gave)}</span>`:''}${x.left<0?`<br>Paid out ${baht(-x.left)} from own pocket`:''}</small></div>${x.left>0?b('hand',x.u,'Hand over '+baht(x.left),'go'):''}</div>`).join('')||'<p>Nothing sold yet today.</p>'}
+ ${L.some(x=>x.left>0)?'<p>Give the money to the cashier, then tap Hand over. All money is already counted in the one cash box.</p>':''}<small>${xState==='ok'?'Sales from all devices.':xState==='old'?'Only the sales on this device. The login script must be updated before sales are shared.':'No contact right now. The latest sales on other devices may be missing.'}</small></div>`}
+function tabsNow(){const L=[...D.people.values()].filter(p=>p.id!=='w'&&sum(openOf(p.id))>0).sort((x,y)=>tabStart(x.id)-tabStart(y.id));
+ return `<div class="tick" style="margin:12px 0"><div class="tot"><span>Who is on a tab</span><span>${L.length?baht(sum(L.flatMap(p=>openOf(p.id)))):''}</span></div>${L.map(p=>`<div class="pl"><div><b>${esc(p.name)}</b><small>${groupLines(openOf(p.id)).map(i=>i.qty+' × '+esc(i.name)).join(', ')}</small>${tabAge(p.id)?`<small class="warn">Not paid ${tabAge(p.id)}</small>`:''}</div>${b('tabgo',p.id,baht(sum(openOf(p.id))),'',`aria-label="Open the tab of ${esc(p.name)}, ${baht(sum(openOf(p.id)))}"`)}</div>`).join('')||'<p class="ok">✓ Everyone has paid.</p>'}${L.length?'<small>Tap the amount to open the tab. A tab stays here until it is paid, also tomorrow.</small>':''}</div>`}
+const notYet=()=>[...holds()].filter(([,n])=>n>0).map(([u,n])=>u+' '+baht(n)).join(', ');
 function report(){const byId=D.byId,late=lateFixes(),pays=D.live.filter(e=>e.type==='pay'&&today(when(e))),dep={Bar:0,Play:0,Shop:0},cnt=Object.create(null);
  pays.forEach(p=>p.refs.forEach(r=>{const l=byId.get(r);const sale=(l.price-(l.hold||0))*l.qty;dep[l.dept]+=sale;const k=l.name;(cnt[k]??={n:0,b:0,s:0,d:l.dept}).n+=l.qty;cnt[k].b+=sale}));
  D.lines.filter(l=>l.how==='card'&&today(when(l))).forEach(l=>{(cnt[l.name]??={n:0,b:0,s:0,d:l.dept}).s+=l.qty});
  D.open.filter(l=>!l.price&&today(when(l))).forEach(l=>{(cnt[l.name]??={n:0,b:0,s:0,d:l.dept}).n+=l.qty}); // free cards
  const sumA=d=>moved(d).reduce((t,e)=>t+e.amount,0),H=held(),total=pays.reduce((t,p)=>t+p.amount,0)-H.into-H.late,tabs=sum(D.open),st=[...D.people.values()].filter(p=>!p.fake).reduce((t,p)=>t+p.bal,0);
- return `<div class="row"><h2>Today</h2><span class="sp"></span>${b('day','','Back')}</div>
+ return `<div class="row"><h2>Today</h2><span class="sp"></span>${b('day','','Back')}</div>${soldBy()}${tabsNow()}
  <table><tr><th>Sales, paid in cash</th><th class="r">${baht(total)}</th></tr>${Object.entries(dep).map(([k,v])=>`<tr><td>${k}</td><td class="r">${baht(v)}</td></tr>`).join('')}<tr><td>League payout money: in ${baht(H.into)}, paid out ${baht(H.out)}</td><td class="r">${baht(H.left)} left</td></tr><tr><td>Pay in</td><td class="r">${baht(sumA('in'))}</td></tr><tr><td>Pay out</td><td class="r">−${baht(sumA('out'))}</td></tr>${H.late?`<tr><td>Payout money from earlier league nights, paid today</td><td class="r">${baht(H.late)}</td></tr>`:''}${late?`<tr><td>Corrected receipts from earlier days</td><td class="r">${baht(late)}</td></tr>`:''}<tr><th>Change in the till today</th><th class="r">${baht(total+H.left+H.late+sumA('in')-sumA('out')+late)}</th></tr><tr><td>Discounts given today</td><td class="r">${baht(given(pays.flatMap(p=>p.refs.map(r=>byId.get(r)))))}</td></tr><tr><td>Open tabs, not paid</td><td class="r">${baht(tabs)}</td></tr><tr><td>Stamps customers have left, all cards</td><td class="r">${num(st)}</td></tr></table>
  <table><tr><th>Item</th><th class="r">Sold</th><th class="r">On card</th><th class="r">Cash</th></tr>${['Bar','Play','Shop'].flatMap(d=>{const R=Object.entries(cnt).filter(x=>x[1].d===d);return R.length?[[d],...R]:[]}).map(([k,v])=>!v?`<tr><th colspan="4">${k}</th></tr>`:`<tr><td>${esc(k)}</td><td class="r">${v.n}</td><td class="r">${v.s}</td><td class="r">${baht(v.b)}</td></tr>`).join('')||'<tr><td colspan="4">No sales yet today.</td></tr>'}</table>
- ${staffList()}<h2>Settings</h2><div class="row" style="margin-top:10px">${b('soft','','Soft drinks on card: '+(D.set.soft?'ON':'OFF'),D.set.soft?'hi':'')}${b('wipe','',S.wipe?'Tap again to clear everything':'Clear test data',S.wipe?'go':'')}</div>`}
+ ${staffList()}<h2>Settings</h2><div class="row" style="margin-top:10px">${b('keeps','','Cash on this device: '+(keeps()?'kept by the seller until handed over':'straight in the cash box'))}${b('soft','','Soft drinks on card: '+(D.set.soft?'ON':'OFF'),D.set.soft?'hi':'')}${b('wipe','',S.wipe?'Tap again to clear everything':'Clear test data',S.wipe?'go':'')}</div>`}
 const groupLines=L=>{const m=new Map();L.forEach(l=>{const k=[l.name,l.price,l.why].join('|'),g=m.get(k)||{name:l.name,price:l.price,full:l.full,why:l.why,qty:0};g.qty+=l.qty;m.set(k,g)});return [...m.values()]};
 /* Stays on the screen until Done, so the change can be counted in peace. The sale is already saved. */
 function receipt(){const T=S.thanks,c=who(T.id);return `<h2>${esc(c.name)}</h2><table>${T.items.map(i=>`<tr><td>${i.qty} × ${esc(i.name)}${dsc(i)}</td><td class="r">${baht(i.price*i.qty)}</td></tr>`).join('')}<tr><td>To pay</td><td class="r">${baht(T.paid)}</td></tr><tr><td>Cash received</td><td class="r">${baht(T.got)}</td></tr></table>
@@ -1078,13 +1130,15 @@ function fix(){const far=awayFrom(),f=S.fx,e=D.byId.get(f.id),T=fixTotal(f),d=f.
  ${f.pay?`<div class="change" style="margin:10px 0;padding:12px;font-size:22px"><span>${d<0?'Give back':d>0?'Take more':'Same price'}</span><b style="font-size:32px">${d?baht(Math.abs(d)):''}</b></div>`:''}${b('fixsave','','Save correction','go wide',fixChanged(f)?'':'disabled')}<div class="lines">${rows}</div></div></div>`}
 /* Who the sell buttons are for: the open customer, or the receipt being fixed. */
 const sellTo=()=>S.view==='fix'?{id:'x',bal:S.fx.pay?0:1e9,to:S.fx.cust,t:when(D.byId.get(S.fx.id))}:who(S.cur);
+/* Who sold it, and who took the money if that is someone else. */
+const sold=e=>{const L=e.type==='pay'?[...new Set(e.refs.map(r=>D.byId.get(r)?.u).filter(Boolean))]:[e.u].filter(Boolean);return L.length?`<small>Sold by <b>${esc(L.join(', '))}</b>${e.type==='pay'&&e.u&&(L.length>1||L[0]!==e.u)?', paid to <b>'+esc(e.u)+'</b>':''}</small>`:''};
 function list(){const byId=D.byId,nameOf=id=>id==='w'?'Quick sale':byId.get(id)?.name||'?',chk=S.kind==='check';
- const pays=EV.filter(e=>e.type==='pay').map((e,i)=>({e,no:i+1})),cards=EV.filter(l=>l.type==='line'&&l.how==='card'&&(D.flags.has(l.id)||!D.dead.has(l.id)||D.fixed.has(l.id))).map(e=>({e})),no=new Map(pays.map(x=>[x.e.id,x.no]));
+ const pays=EV.filter(e=>e.type==='pay').map(e=>({e})),cards=EV.filter(l=>l.type==='line'&&l.how==='card'&&(D.flags.has(l.id)||!D.dead.has(l.id)||D.fixed.has(l.id))).map(e=>({e}));
  const all=(S.kind==='card'?cards:pays).sort((x,y)=>when(x.e)-when(y.e)),days=[...new Map(all.map(x=>[day(when(x.e)),when(x.e)])).entries()];if(!days.some(d=>d[0]===day(Date.now())))days.push([day(Date.now()),Date.now()]);
  let i=days.findIndex(d=>d[0]===S.day);if(i<0)i=days.length-1;
  const L=(chk?[...pays,...cards].filter(x=>D.flags.has(x.e.id)).sort((x,y)=>when(x.e)-when(y.e)):all.filter(x=>day(when(x.e))===days[i][0])).reverse();
- const rows=L.map(({e})=>{const pay=e.type==='pay',items=pay?groupLines(e.refs.map(r=>byId.get(r))):[{name:e.name,qty:e.qty}],off=D.dead.has(e.id),open=S.rec===e.id,f=D.flags.get(e.id);
-  return b('rec',e.id,`<span class="row">${pay?`<span>#${no.get(e.id)}</span>`:''}<span>${chk?nice(when(e))+' ':''}${clock(when(e))}</span><b>${esc(nameOf(e.cust))}</b><span class="sp">${off?`<span class="warn">${D.fixed.has(e.id)?'Corrected':'Cancelled'}</span> `:''}<b>${pay?baht(e.amount):num(e.stamps*e.qty)+' st.'}</b></span></span><small>${items.map(x=>x.qty+' × '+esc(x.name)).join(', ')||'Everything taken away'}${e.corrects?'. '+(no.has(e.corrects)?'Corrects #'+no.get(e.corrects):'Correction'):''}${e.u?'. By '+esc(e.u):''}</small>${f?`<small class="warn">⚑ ${esc(f.reason)}${f.note?': '+esc(f.note):''}</small>`:''}`,'rcb'+(f?' flagged':''),`aria-expanded="${open}"`)
+ const rows=L.map(({e})=>{const pay=e.type==='pay',items=pay?groupLines(e.refs.map(r=>byId.get(r)).filter(Boolean)):[{name:e.name,qty:e.qty}],off=D.dead.has(e.id),open=S.rec===e.id,f=D.flags.get(e.id);
+  return b('rec',e.id,`<span class="row"><span>${chk?nice(when(e))+' ':''}${clock(when(e))}</span><b>${esc(nameOf(e.cust))}</b><span class="sp">${off?`<span class="warn">${D.fixed.has(e.id)?'Corrected':'Cancelled'}</span> `:''}<b>${pay?baht(e.amount):num(e.stamps*e.qty)+' st.'}</b></span></span><small>${items.map(x=>x.qty+' × '+esc(x.name)).join(', ')||'Everything taken away'}${e.corrects?'. '+'Correction':''}</small>${sold(e)}${D.twice.has(e.id)?'<small class="warn">Paid twice: two devices took money for the same thing. Fix one of them.</small>':''}${f?`<small class="warn">⚑ ${esc(f.reason)}${f.note?': '+esc(f.note):''}</small>`:''}`,'rcb'+(f?' flagged':''),`aria-expanded="${open}"`)
   +(open?(pay?`<table>${items.map(x=>`<tr><td>${x.qty} × ${esc(x.name)}${dsc(x)}</td><td class="r">${baht(x.price*x.qty)}</td></tr>`).join('')}<tr><th>Total</th><th class="r">${baht(e.amount)}</th></tr>${e.corrects?`<tr><td>${e.diff<0?'Given back':'Paid extra'} at the correction</td><td class="r">${baht(Math.abs(e.diff))}</td></tr>`:`<tr><td>Cash received</td><td class="r">${baht(e.received)}</td></tr><tr><td>Change</td><td class="r">${baht(e.received-e.amount)}</td></tr>`}</table>`:'')
    +(off?'':b('fixit',e.id,'Fix it now','go wide'))
    +(f?b('checked',e.id,'Checked, take away the mark','go wide'):`<div class="tick" style="margin:8px 0 18px"><b>${off?'Something wrong?':'No time now? Mark it for later'}</b><input id="fn" aria-label="Note" placeholder="Note, if you want" autocomplete="off" style="width:100%;margin:8px 0"><div class="row">${['Wrong item','Wrong amount','Wrong person','Other'].map(x=>b('flag',x,x)).join('')}</div></div>`):'')}).join('');
@@ -1094,7 +1148,7 @@ function list(){const byId=D.byId,nameOf=id=>id==='w'?'Quick sale':byId.get(id)?
 function cash(){const m=S.cm||'out',tab=(v,t)=>b('mode',v,t,m===v?'hi':'',`aria-pressed="${m===v}"`);let body;
  if(m==='league')body=payout();
  else if(m==='count'){const L=D.live.filter(e=>e.type==='count').slice(-10).reverse();
-  body=`<p>Count all the cash in the till and type what you really have. Do this every morning and evening.</p><div class="row"><input id="cc" value="${esc(S.cc||'')}" type="number" inputmode="numeric" min="0" aria-label="Counted cash in baht" placeholder="Counted cash" style="width:170px">${b('count','','Save count','go')}</div>
+  body=`<p>Count all the cash in the till and type what you really have. Do this every morning and evening.</p>${notYet()?`<p class="warn">Not handed over yet: ${esc(notYet())}. Get that money first, then count.</p>`:''}<div class="row"><input id="cc" value="${esc(S.cc||'')}" type="number" inputmode="numeric" min="0" aria-label="Counted cash in baht" placeholder="Counted cash" style="width:170px">${b('count','','Save count','go')}</div>
   <table><tr><th>Count</th><th class="r">Counted</th><th class="r">Difference</th></tr>${L.map(e=>`<tr><td>${nice(e.t)} ${clock(e.t)}</td><td class="r">${baht(e.amount)}</td><td class="r">${e.expected==null?'Start':e.amount===e.expected?'0 ฿':(e.amount>e.expected?'+':'−')+baht(Math.abs(e.amount-e.expected))}</td></tr>`).join('')||'<tr><td colspan="3">No count yet.</td></tr>'}</table>`}
  else{const L=D.live.filter(e=>e.type==='cash'&&today(e.t)).reverse();
   body=`<p>${m==='out'?'Money you take out of the till.':'Money you put into the till that is not a sale.'} Type the amount, then tap what it is for.</p>
@@ -1180,7 +1234,7 @@ document.addEventListener('change',e=>{const sv=e.target.dataset.stock;if(sv)run
  if(e.target.dataset.n!=null)run(()=>change(+e.target.dataset.n,Number(e.target.value)))});
 document.addEventListener('input',e=>{if(e.target.id==='find'){S.find=e.target.value;$('sell').innerHTML=sell(sellTo());fit();return}
  if(e.target.id==='q'){document.querySelector('.awn')?.toggleAttribute('hidden',!!e.target.value.trim());const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.pp').forEach(x=>{const n=x.firstChild.textContent,hit=n.toLowerCase().includes(q),alt=!hit&&q?alts(n).find(a=>a.toLowerCase().includes(q)):'';x.hidden=q?!hit&&!alt:x.dataset.away==='1';if(alt)x.dataset.alt='= '+alt;else delete x.dataset.alt})}});
-addEventListener('storage',()=>{crLoad();srLoad();load();picLoad();if(S.fx&&D.dead.has(S.fx.id)){S.fx=null;S.view='list'}if(S.cur&&!who(S.cur))home();draw()});
+addEventListener('storage',()=>{crLoad();srLoad();slLoad();load();picLoad();if(S.fx&&D.dead.has(S.fx.id)){S.fx=null;S.view='list'}if(S.cur&&!who(S.cur))home();draw()});
 /* ===== LOG IN =====
    Name and PIN once a day. A script on the sheet's side checks the PIN; this page never knows the right one.
    Without internet, a person who has logged in on this device before can still open the till: then the PIN is checked against a scrambled copy kept here. */
@@ -1236,15 +1290,25 @@ const cardLook=()=>JSON.stringify([...D.people.values()].map(p=>[p.name,p.raw,!!
 /* Not while a finger is on a button or something is half typed. The numbers are right anyway at the next tap. */
 function drawCalm(n=0){if(finger&&n<20){setTimeout(()=>drawCalm(n+1),300);return}const a=document.activeElement;if(S.ask||S.fr||a?.matches?.('input,select,textarea')||[...document.querySelectorAll('#till input:not([type=file])')].some(i=>i.value!==i.defaultValue))return;draw()}
 async function cardSync(){await cardRun();syLook()}
-async function cardRun(){if(cBusy||!inNow()||!AU.token||!server()||Date.now()<cWait)return;const list=cardNews().slice(0,150),sl=stockNews().slice(0,150);if(document.hidden&&!list.length&&!sl.length)return;
+async function cardRun(){if(cBusy||!inNow()||!AU.token||!server()||Date.now()<cWait)return;const list=cardNews().slice(0,150),sl=stockNews().slice(0,150);const xs=salesNews();if(document.hidden&&!list.length&&!sl.length&&!xs.rows.length)return;
  if(SR.want&&Date.now()-SR.want>432e5){delete SR.want;srSave()}const sc=sFull?0:SR.cur;
- cBusy=true;const t=AU.token,cur=cFull?0:CR.cur,r=await srv({do:'cards',token:t,cur,from:CR.from,rows:list,stock:{cur:sc,from:SR.from,rows:sl,...(SR.want&&!SR.from?{begin:SR.want}:{})}});cBusy=false;
- if(r.off||r.busy){cState='off';return}if(r.out){if(AU.token===t){checked=0;stillIn()}return}
- if(!r.ok||!Array.isArray(r.rows)){cState='old';cWait=Date.now()+12e4;return}
- cState='ok';stockTake(r.stock,sl.length,sc);const was=cardLook();
+ cBusy=true;const t=AU.token,cur=cFull?0:CR.cur,r=await srv({do:'cards',token:t,cur,from:CR.from,rows:list,stock:{cur:sc,from:SR.from,rows:sl,...(SR.want&&!SR.from?{begin:SR.want}:{})},sales:{cur:SL.cur,from:SL.from,rows:xs.rows}});cBusy=false;
+ if(r.off||r.busy){cState='off';if(xState==='ok')xState='off';return}if(r.out){if(AU.token===t){checked=0;stillIn()}return}
+ if(!r.ok||!Array.isArray(r.rows)){cState=xState='old';cWait=Date.now()+12e4;return}
+ cState='ok';salesGet(r.sales,xs);stockTake(r.stock,sl.length,sc);const was=cardLook();
  if(r.from!==CR.from){CR={cur:0,from:r.from,rows:{}};cFull=true;cardSoon(200)}
  else{if(!cur)CR.rows={};r.rows.forEach(x=>{CR.rows[x.id]={t:x.t,n:x.n,k:x.k,i:x.i,l:x.l,c:x.c,q:x.q,x:x.x,p:x.p}});CR.cur=r.cur;cFull=false;if(list.length===150)cardSoon(300)}
  if(r.rows.length||cFull||!cur){crSave();derive();try{cardPeople()}catch(e){}if(cardLook()!==was)drawCalm()}}
+/* What the tab Till Sales says. */
+let xState='',xMore=false;
+function salesGet(r,sent){if(!r){xState='old';return}if(!r.ok||!Array.isArray(r.rows)){xState='off';return}xState='ok';let n=0;
+ try{if(r.clean>SL.clean){SL={from:SL.from,clean:r.clean,cur:0,upto:SL.upto,hold:[]};slSave();salesClean(r.clean);if(S.cur&&!who(S.cur))home();n=1}
+  if(r.from!==SL.from){SL={from:r.from,clean:SL.clean,cur:0,upto:0,hold:[]};slSave();xMore=true;cardSoon(200)}
+  else{SL.upto=Math.max(SL.upto,sent.upto);n+=salesTake(r.rows);SL.cur=r.cur;xMore=!!r.more||sent.left>0;slSave();if(xMore)cardSoon(200)}
+ }catch(e){load();xState='off';saveError='The sales from the other devices could not be saved here. '+(e.name==='QuotaExceededError'?'The device is full.':e.message);n=1}
+ if(n){if(S.fx&&D.dead.has(S.fx.id)){S.fx=null;S.view='list';S.msg='This receipt was just changed on another device.'}drawCalm()}}
+/* How much this device has not told the others yet. */
+const untold=()=>new Set([...cardNews(),...stockNews(),...(xState==='old'?[]:salesNews(1e9).rows.filter(r=>r.d))].map(r=>r.id)).size;
 /* What the tab Till Stock says. The device that asked to share gives its numbers as a new count of every item. */
 let sState='',sFull=true;
 const stockNow=()=>[...D.stock].filter(([v,n])=>VAR[v]&&n>=0);
@@ -1257,20 +1321,20 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='2f2f7cd960a6',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
-function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:cardNews().length+stockNews().length;sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
+const BUILD='68fe0f12a2fc',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
+function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:untold();sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
  el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
 const begun=()=>!!(S.w.length||S.view==='fix'||S.view==='pay1'||S.pay||S.paper||S.pick||S.multi||S.sel.length||S.perDrink.length||S.nf||S.form||S.fr||S.pd||S.ask||S.like||S.dlOn||dlItems().length||document.activeElement?.matches?.('input,select,textarea')||[...document.querySelectorAll('#till input:not([type=file])')].some(i=>i.value!==i.defaultValue));
 async function newer(){try{const r=await fetch('version.txt',{cache:'no-store',signal:AbortSignal.timeout?.(8000)}),v=r.ok?(await r.text()).trim():'';return /^[a-f0-9]{12}$/.test(v)&&v!==BUILD}catch(e){return false}}
 async function syncAll(){if(syOn)return;syOn=true;syLook();const wait=ms=>new Promise(r=>setTimeout(r,ms)),t=AU.token;let ok=false,text='';
- try{if(t){cWait=0;cFull=sFull=true;
-   for(let i=0;i<20;i++){while(cBusy)await wait(100);await cardRun();if(cState!=='ok'||AU.token!==t)break;if(!cFull&&!cardNews().length&&(sState!=='ok'||!SR.from||!sFull&&!stockNews().length)){ok=true;break}}
+ try{if(t){cWait=0;cFull=sFull=true;xMore=false;
+   for(let i=0;i<20;i++){while(cBusy)await wait(100);await cardRun();if(cState!=='ok'||AU.token!==t)break;if(!cFull&&!xMore&&!cardNews().length&&(xState!=='ok'||!salesNews().rows.length)&&(sState!=='ok'||!SR.from||!sFull&&!stockNews().length)){ok=true;break}}
    if(ok){while(telling)await wait(100);for(let i=0;i<5&&(!i||news().length);i++){told=0;await tellTab()}checked=0;await stillIn()}}
   syNew=await newer()}finally{syOn=false}
  if(!inNow()){syLook();return}
- const n=cardNews().length+stockNews().length;
- text=!t?'You logged in without internet. Log out and log in again with internet to share.':ok&&news().length?'The beer cards are shared, '+clock(Date.now())+'. The customer list did not answer, try again in a while.':ok&&sState==='ok'?(SR.from?'Beer cards, stock and customers':'Beer cards and customers')+' are shared, '+clock(Date.now())+'.'+(SR.from?'':' The stock is still counted on this device only. Tap Stock to share it.'):ok?'The beer cards are shared, '+clock(Date.now())+'. The stock did not answer, try again in a while.':'No contact right now. '+(n?n+(n===1?' change is':' changes are')+' saved on this device and will be sent later.':'Everything is saved on this device.');
+ const n=untold(),SA=xState==='ok'?'Sales, beer cards':'Beer cards';
+ text=!t?'You logged in without internet. Log out and log in again with internet to share.':ok&&news().length?'The beer cards are shared, '+clock(Date.now())+'. The customer list did not answer, try again in a while.':ok&&sState==='ok'?(SR.from?SA+', stock and customers':SA+' and customers')+' are shared, '+clock(Date.now())+'.'+(SR.from?'':' The stock is still counted on this device only. Tap Stock to share it.'):ok?'The beer cards are shared, '+clock(Date.now())+'. The stock did not answer, try again in a while.':'No contact right now. '+(n?n+(n===1?' change is':' changes are')+' saved on this device and will be sent later.':'Everything is saved on this device.');
  if(ok&&sState==='ok'&&!news().length)syDone=Date.now();else syFail=Date.now();
  if(syNew){if(begun()||finger)text+=' There is a new version of the till. Finish this first, then tap Sync again.';
   else{try{sessionStorage.setItem(AFTER,JSON.stringify({b:BUILD,f:S.front,c:S.cur,v:['','shop','cash','day','list'].includes(S.view)?S.view:'',m:text}))}catch(e){}location.reload();return}}
@@ -1295,7 +1359,7 @@ function loginStart(){const act=(k,v)=>{const f=$('lname');if(f)L1.name=f.value;
  for(const [n,v] of [['pointerdown',true],['pointerup',false],['pointercancel',false]])document.addEventListener(n,()=>{finger=v},true);
  navigator.storage?.persist?.();if(isSecureContext&&location.protocol.startsWith('http'))navigator.serviceWorker?.register('sw.js').catch(()=>{})}
 
-crLoad();srLoad();load();lkLoad();/* First start of a file with another customer list: bring along shop items, stock and settings, nothing else. */
+crLoad();srLoad();slLoad();load();lkLoad();/* First start of a file with another customer list: bring along shop items, stock and settings, nothing else. */
 function bring(){if(!OLDKEY)return;const old=Object.keys(localStorage).filter(k=>k.startsWith(OLDKEY)).map(k=>JSON.parse(localStorage.getItem(k))).sort((a,b)=>a.t-b.t),dead=new Set();
  for(const e of [...old].reverse())if(e.type==='void'&&!dead.has(e.id))e.refs.forEach(r=>dead.add(r));
  old.filter(e=>['item','stock','setting'].includes(e.type)&&!dead.has(e.id)).forEach(e=>localStorage.setItem(KEY+e.id,JSON.stringify({...e,seed:true})));load()}
