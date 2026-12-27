@@ -145,28 +145,31 @@ const months=()=>[...new Set(span().map(d=>d.slice(0,7)))],lack=()=>months().fil
 /* ----- the numbers ----- */
 const DRINK=['Beer','Spirits','Soft drinks','Bar'],MONEY={Beer:'Bar',Spirits:'Bar','Soft drinks':'Bar',Snacks:'Bar'};
 const tally=(rows,key,val)=>{const m=new Map;rows.forEach(r=>{const v=val(r);if(v)m.set(key(r),(m.get(key(r))||0)+v)});return[...m].sort((x,y)=>y[1]-x[1]||(x[0]<y[0]?-1:1))};
+/* 50 of every league fee that has a course part goes to the ace fund, like on Income in the Loyverse sheet. Cali and payout only have none. */
+const ACE=50,ace=r=>r[3]==='League'&&r[5]>0?Math.min(r[5],ACE*r[4]):0,own=r=>r[5]-ace(r);
 const total=(rows,f)=>rows.reduce((s,r)=>s+f(r),0);
 const within=(a,b)=>months().flatMap(m=>C[m]||[]).filter(r=>r[0]>=a&&r[0]<=b);
 const bars=(L,f)=>{const mx=Math.max(1,...L.map(x=>x[1]));return L.map(([n,v])=>`<div class="bar"><span>${esc(n)}</span><i class="c1" style="width:${Math.max(0,100*v/mx)}%"></i><b>${f(v)}</b></div>`).join('')};
 const what=(card,beers)=>[card?card.toLocaleString('en-US')+' on beer card':'',beers?plural(beers,'paid beer','paid beers'):''].filter(Boolean).join(', ');
 function report(){
-  const[a,b]=span(),R=within(a,b),t=thai(),in_=total(R,r=>r[5]),held=total(R,r=>r[6]);
+  const[a,b]=span(),R=within(a,b),t=thai(),in_=total(R,own),held=total(R,r=>r[6]),pot=total(R,ace);
   const start=begins?new Date(begins+7*36e5).toISOString():'',sd=start.slice(0,10);
   const part=start&&sd>=a&&sd<=b?`<p class="tip">${a===b?'Not a whole day.':'Not everything is here.'} The till began to share its sales on ${short(sd)} at ${start.slice(11,16)}. Sales before that are not in the report.</p>`:start&&b<sd?`<p class="tip">The till had not begun to share its sales yet. It began on ${short(sd)}.</p>`:'';
   let days='';
-  if(a!==b){const D=[];for(let d=a;d<=b;d=add(d,1))D.push([d,total(R.filter(r=>r[0]===d),r=>r[5])]);const mx=Math.max(1,...D.map(x=>x[1]));
+  if(a!==b){const D=[];for(let d=a;d<=b;d=add(d,1))D.push([d,total(R.filter(r=>r[0]===d),own)]);const mx=Math.max(1,...D.map(x=>x[1]));
     days=`<div><p style="color:#fff;margin:0 0 6px;font-size:16px">Day by day. Tap a day to open it.</p><div class="days ${view.k==='Month'?'m':''}">${D.map(([d,v])=>`<button data-day="${d}" class="${v?'':'zero'}" ${d>t?'disabled':''} aria-label="${WD[wd(d)]} ${short(d)}, ${baht(v)}">${view.k==='Week'&&v?`<b>${v>=1e4?(v/1000).toFixed(v%1000?1:0)+'k':v.toLocaleString('en-US')}</b>`:''}<i style="height:${Math.max(2,v/mx*76)}%"></i><span>${view.k==='Week'?WD[wd(d)].slice(0,3):+d.slice(8)}</span></button>`).join('')}</div></div>`}
-  const top=`<div class="top2"><div class="big"><b>${baht(in_)}</b><p>came in</p>${held?`<p style="font-size:16px;margin-top:6px">${baht(held)} more was taken in for the league payout.</p>`:''}</div>${days}</div>`;
+  const top=`<div class="top2"><div class="big"><b>${baht(in_)}</b><p>for the course</p></div>${days}</div>`;
   const prevDay=view.k==='Day'?Object.values(C).flat().map(r=>r[0]).filter(d=>d<a).sort().pop():'';
   if(!R.length)return part+top+`<div class="box"><h2>${a<=t&&t<=b?'Nothing sold yet':'Nothing was sold'}</h2>${prevDay?`<button class="go" style="margin-top:12px" data-day="${prevDay}">Open ${WD[wd(prevDay)]} ${short(prevDay)}</button>`:''}</div>`+owing();
   const card=total(R,r=>r[7]?r[4]:0),beers=total(R,r=>!r[7]&&r[3]==='Beer'&&r[5]>0?r[4]:0),sold=total(R,r=>r[3]==='Beer cards'&&!r[7]?r[4]:0);
-  const money=tally(R,r=>MONEY[r[3]]||r[3],r=>r[5]),drinks=tally(R.filter(r=>DRINK.includes(r[3])),r=>r[2],r=>r[4]),other=tally(R.filter(r=>r[3]==='Snacks'||r[3]==='Shop'),r=>r[2],r=>r[4]);
+  const money=tally(R,r=>MONEY[r[3]]||r[3],own),drinks=tally(R.filter(r=>DRINK.includes(r[3])),r=>r[2],r=>r[4]),other=tally(R.filter(r=>r[3]==='Snacks'||r[3]==='Shop'),r=>r[2],r=>r[4]);
   const cust=[...new Set(R.map(r=>r[1]))].map(n=>{const M=R.filter(r=>r[1]===n);return{n,M,p:total(M,r=>r[5]+r[6]),c:total(M,r=>r[7]?r[4]:0),b:total(M,r=>!r[7]&&r[3]==='Beer'&&r[5]>0?r[4]:0)}}).sort((x,y)=>(x.n==='Quick sale')-(y.n==='Quick sale')||y.p-x.p||y.c-x.c||(x.n<y.n?-1:1));
   const lines=M=>{const m=new Map;M.forEach(r=>{const k=r[2]+'|'+r[7],o=m.get(k)||{i:r[2],q:0,s:0,c:r[7]};o.q+=r[4];o.s+=r[5]+r[6];m.set(k,o)});return[...m.values()].map(o=>`<li><span>${o.q} × ${esc(o.i)}</span><span>${o.c?'on beer card':baht(o.s)}</span></li>`).join('')};
   const shown=all?cust:cust.slice(0,8);
   return part+top+`<div class="pair"><div>
   <div class="box"><h2>Beers and card drinks</h2><p class="sum1">${(card+beers).toLocaleString('en-US')}</p>${card+beers?`<div class="split">${card?`<i class="c1" style="flex:${card}"></i>`:''}${beers?`<i class="c2" style="flex:${beers}"></i>`:''}</div>`:''}<div class="key"><span><span class="dot c1"></span>${card} on beer card</span><span><span class="dot c2"></span>${beers} paid</span></div>${sold?`<p style="margin-top:12px">${plural(sold,'new beer card','new beer cards')} sold</p>`:''}</div>
-  <div class="box"><h2>Where the money came from</h2><div style="margin-top:8px">${money.length?bars(money,baht)+`<div class="tot"><span>Total</span><span>${baht(in_)}</span></div>`:'<p>No money came in.</p>'}</div></div>
+  <div class="box"><h2>Where the money came from</h2><div style="margin-top:8px">${money.length?bars(money,baht)+`<div class="tot"><span>Total</span><span>${baht(in_)}</span></div>`:'<p>No money for the course.</p>'}</div></div>
+  ${held||pot?`<div class="box"><h2>The players' money</h2><small>From the league fees. Not counted above.</small>${held?`<div class="flat"><span>For the league payout</span><b>${baht(held)}</b></div>`:''}${pot?`<div class="flat"><span>To the ace fund</span><b>${baht(pot)}</b></div>`:''}</div>`:''}
   ${drinks.length?`<div class="box"><h2>Drinks</h2><div style="margin-top:8px">${bars(drinks,v=>v)}</div></div>`:''}${other.length?`<div class="box"><h2>Snacks and shop</h2><div style="margin-top:8px">${bars(other,v=>v)}</div></div>`:''}</div>
   <div><div class="box"><h2>Customers</h2><small>What they paid, with the league fee. Tap a name to see more.</small>${shown.map(c=>`<details><summary><span><b>${c.n==='Quick sale'?'Quick sales, no name':esc(c.n)}</b>${c.c||c.b?`<small>${what(c.c,c.b)}</small>`:''}</span><span class="r">${baht(c.p)}</span></summary><ul>${lines(c.M)}</ul></details>`).join('')}${cust.length>shown.length?`<button class="wide" data-do="all">Show all ${cust.length}</button>`:''}</div>${owing()}</div></div>`}
 const owing=()=>tabs.length?`<div class="box"><h2>Not paid yet</h2><small>Open tabs right now. They count when they are paid.</small>${tabs.map(([n,v])=>`<div class="flat"><b>${esc(n)}</b><span>${baht(v)}</span></div>`).join('')}<div class="tot"><span>Total</span><span>${baht(tabs.reduce((s,x)=>s+x[1],0))}</span></div></div>`:'';
