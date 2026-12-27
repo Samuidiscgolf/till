@@ -12,6 +12,8 @@ self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(L=>Promise.al
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url),page=q.mode==='navigate';if(q.method!=='GET'||u.origin!==location.origin)return;
  /* The member page in the folder members/ is a page of its own: always straight from the internet, never the till's copy. */
  if(u.pathname.startsWith(new URL('members/',registration.scope).pathname))return;
+ /* The same for the report page in the folder reports/. */
+ if(u.pathname.startsWith(new URL('reports/',registration.scope).pathname))return;
  /* What Sync asks for goes straight to the internet. */
  if(!page&&(/\/v\/[a-f0-9]+\.html$/.test(u.pathname)||u.pathname.endsWith('/version.txt')))return;
  const open=caches.open(NAME),key=page?'./':q;
