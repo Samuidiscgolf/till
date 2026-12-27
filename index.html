@@ -542,7 +542,7 @@ const A={
  open(v){const from=S.pick,want=S.want;if(from&&who(v).tourist&&(want||openOf(from).some(l=>needs(l.item)))){S.msg='A tourist without a name cannot have it. Choose a name, or type a new one.';return}
   if(from&&openOf(from).some(l=>l.gives&&l.price)&&cardStop([v],()=>A.open(v)))return;
   if(from){const L=[...openOf(from)].sort((x,y)=>(y.gives?1:0)-(x.gives?1:0)),a=uid(),gone=who(from)?.tourist&&!D.live.some(e=>e.cust===from&&(e.type==='line'||e.type==='pay')&&!L.includes(e));if(L.length||gone)save(a,'void',{refs:[...L.map(l=>l.id),...(gone?[from]:[])]});try{L.forEach(l=>{takenAt=l.taken||when(l);const n=again(l,v);put(a,v,l.item,l.qty,true,!l.gives&&l.why&&l.price<=n.price?l:n)})}finally{takenAt=0}}
-  S.stay='';S.cur=v;S.view='';S.pick=S.pay=S.paper=S.dc=false;S.use=true;S.dept='Most sold';S.find='';S.vp=null;S.thanks=null;S.want='';if(want==='paper')S.paper=true;else if(want)A.add(want)},
+  S.cur=v;S.view='';S.pick=S.pay=S.paper=S.dc=false;S.use=true;S.dept='Most sold';S.find='';S.vp=null;S.thanks=null;S.want='';if(want==='paper')S.paper=true;else if(want)A.add(want)},
  back(){home()},
  sort(){S.az=!S.az},
  someone(){S.view='people'},
@@ -600,9 +600,9 @@ const A={
  add(v){if(S.view==='fix'){fixAdd(v);S.vp=null;S.find='';return}
   if(needs(v)){if(S.cur&&who(S.cur).tourist){needName(v);return}const T=S.cur?[]:S.sel.map(who).filter(c=>c?.tourist);if(T.length){S.msg=needWord(v)+' needs a name. Take away '+T.map(c=>c.name).join(', ')+' first.';return}}
   if(v==='card'&&cardStop(S.cur?[S.cur]:S.sel,()=>A.add(v)))return;
-  const stay=S.front==='d'&&S.cur&&S.cur!=='w'&&(needs(v)||S.stay===S.cur);if(stay)S.stay=S.cur;if(S.front==='d'&&S.cur!=='w'&&!stay){if(S.cur)S.sel=[S.cur];const use=S.use;if(S.cur)S.cur=null;S.view='';round(v,use);S.use=true;S.vp=null;S.find='';return}S.pay=false;S.thanks=null;const rest=put(uid(),S.cur,v,1,S.use),x=VAR[v];S.vp=null;S.find='';
+  const stay=S.front==='d'&&S.cur&&S.cur!=='w';if(S.front==='d'&&S.cur!=='w'&&!stay){if(S.cur)S.sel=[S.cur];const use=S.use;if(S.cur)S.cur=null;S.view='';round(v,use);S.use=true;S.vp=null;S.find='';return}S.pay=false;S.thanks=null;const rest=put(uid(),S.cur,v,1,S.use),x=VAR[v];S.vp=null;S.find='';
   if(x.p.until)S.msg=S.cur==='w'?'A membership needs a name. The till asks for it when you tap Pay.':who(S.cur).name+' is a member until '+dm(who(S.cur).mem)+'.';
-  if(stay)S.msg=x.label+' for '+who(S.cur).name+'. Add more, or tap '+(sum(openOf(S.cur))?'Pay now':'Done')+'.';
+  if(stay)S.msg='✓ '+x.label+' for '+who(S.cur).name+'. Add more, or tap '+(sum(openOf(S.cur))?'Pay now':'Done')+'.';
   if(none(v))S.msg='The till says there is no '+x.label+' left. It is added anyway. Check the shelf.';
   if(rest&&cost(x)&&S.cur!=='w'&&S.use)S.msg='Not enough stamps, so '+x.label+' goes on the tab at full price. A new beer card will cover it.'},
  dept(v){S.dept=v;S.vp=null;S.find=''},
@@ -1208,7 +1208,7 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='abae420ca49e',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
+const BUILD='9db0988c8378',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
 function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:cardNews().length+stockNews().length;sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
  el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
