@@ -550,7 +550,7 @@ const A={
  tourist(){const n=[...D.people.values()].filter(p=>p.tourist&&today(p.seen)).length+1;A.open(save(uid(),'customer',{name:'Tourist '+n,tourist:true}).id)},
  new(){const n=$('q').value.trim().slice(0,30);if(!n){S.msg='Type the name in the box first, then tap New.';return}
   if(asks(n,false))return;A.open(save(uid(),'customer',{name:n}).id)},
- lv(v){S.lv=v;S.sel=[];S.dept='Most sold';S.vp=null},
+ lv(v){S.lv=v;if(v==='end')setTimeout(autoList,50);S.sel=[];S.dept='Most sold';S.vp=null},
  lgpick(v){S.lg=v},
  lgopen(){S.lgOn=true;S.lg='';S.multi=false;S.sel=[]},
  nopick(){S.lgOn=false;S.lg=''},
@@ -651,16 +651,18 @@ const A={
  wipe(){if(!S.wipe){S.wipe=true;return}Object.keys(localStorage).filter(k=>k.startsWith(KEY)).forEach(k=>localStorage.removeItem(k));load();seed();cardPeople();S=fresh();S.msg='Test data on this device is cleared. Beer cards and stock that are already shared are still there.'}
 };
 /* ===== LINK TO THE LEAGUE SHEET (an idea to try) =====
-   Off until an address and a code are typed in. They are saved on this device only and are not in this file.
+   Off until someone taps Connect on this device. The league script asks Till Login if the till is logged in, so there is no code. The league PIN is not in this file.
    The till compares who is here with what the league sheet has been told, and sends one change at a time.
    A sale never waits for this. Without internet the changes wait and are sent later. */
+/* The league COPY, for testing. Never the real league. */
+const LEAGUE='https://script.google.com/macros/s/AKfycbywROVV9TQYbiF0kwp4K-f2L1bmm8QTxmOxJhQx6VnflGjxkFA6atqN8x3ZjUxjgY5X/exec';
 const LKEY='sdgtill-own1-league',LKOLD='sdgtill-own1-none';let LK={},busy=false,timer=0,waitS=0;
 const old9=()=>{const o=JSON.parse(localStorage.getItem(LKOLD))||{};return {url:o.url,old:o.key}};
 const lkLoad=()=>{try{LK=JSON.parse(localStorage.getItem(LKEY))||old9()}catch(e){LK={}}if(LK.day!==day(Date.now())){LK.day=day(Date.now());LK.sent={};LK.no={};LK.list=null}};
 const lkSave=()=>{try{localStorage.setItem(LKEY,JSON.stringify(LK))}catch(e){}};
 const lgName=c=>D.set['lg:'+c.id]||c.name;
 /* What the league sheet should know now: everyone with a fee tonight. */
-const wanted=()=>new Map(players().map(p=>[p.c.id,{name:lgName(p.c),paid:p.paid,sure:!!D.set['lg:'+p.c.id]}]));
+const wanted=()=>new Map(players().map(p=>[p.c.id,{name:lgName(p.c),paid:p.paid,sure:!!D.set['lg:'+p.c.id],alts:alts(p.c.name)}]));
 const sig=w=>JSON.stringify([w.name,w.paid,w.sure]);
 function nextJob(){const W=wanted();
  for(const [id,s] of Object.entries(LK.sent)){const w=W.get(id);if((!w||w.name!==s.want)&&LK.no[id]?.sig!=='gone')return {id,do:'gone',name:s.name}}
@@ -668,23 +670,24 @@ function nextJob(){const W=wanted();
  return null}
 const waiting=()=>{const W=wanted();return [...W].filter(([id,w])=>LK.sent[id]?.paid!==w.paid||LK.sent[id].want!==w.name).length};
 const problems=()=>Object.entries(LK.no||{}).filter(([id,n])=>who(id)&&(n.sig==='gone'?LK.sent[id]&&wanted().get(id)?.name!==LK.sent[id].want:wanted().has(id)&&n.sig===sig(wanted().get(id))));
-async function ask(q){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
- try{const r=await fetch(LK.url,{method:'POST',body:JSON.stringify({app:'sdgtill',key:LK.key,...q}),signal:c.signal,credentials:'omit'});return JSON.parse(await r.text())}
+async function ask(q){if(!AU.token)return {ok:false,off:true,error:'You logged in without internet. Log out and log in again with internet.'};const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
+ try{const r=await fetch(LEAGUE,{method:'POST',body:JSON.stringify({app:'sdgtill',token:AU.token,...q}),signal:c.signal,credentials:'omit'});return JSON.parse(await r.text())}
  catch(e){return {ok:false,off:true,error:e instanceof SyntaxError?'The address answers, but not as the till link.':'No answer from the league sheet.'}}finally{clearTimeout(t)}}
 /* Sends what is waiting. Nothing to send = no traffic at all. */
 /* The league chosen here is the tab in the league sheet. Asked once a night before any name is sent; if the sheet answers with another tab, nothing is sent. */
 const tabName=()=>LEAGUES.some(l=>l.n===nightName())?nightName():'';
 const okTag=()=>LK.day+'|'+tabName();
-async function sync(){clearTimeout(timer);if(busy||!LK.on||LK.stop||saveError)return;lkLoad();let j=nextJob();if(!j){paint();return}if(tabName()&&LK.okN!==okTag())j={id:'hello',do:'hello'};j.night=tabName();
+async function sync(){clearTimeout(timer);if(LK.stopT&&LK.stopT!==AU.token){LK.stop='';LK.stopT='';lkSave()}if(busy||!LK.on||LK.stop||saveError)return;lkLoad();let j=nextJob();if(!j){paint();return}if(tabName()&&LK.okN!==okTag())j={id:'hello',do:'hello'};j.night=tabName();
  busy=true;paint();const {id,...q}=j,url=LK.url,r=await ask(q);busy=false;lkLoad();if(!LK.on||LK.url!==url)return;
  if(q.do==='hello'&&!r.ok&&!r.stop)r.off=true;
  if(r.ok){waitS=0;LK.lost=false;LK.night=r.night;delete LK.no[id];
-  if(q.do==='hello'){if(r.night===q.night)LK.okN=LK.day+'|'+q.night;else{LK.stopN=true;LK.stop='The till is on '+q.night+', but the league sheet is on '+r.night+'. Nothing is sent. The script in the copy needs TillLink v0.3 to follow the till.'}}else
+  if(q.do==='hello'){if(r.night===q.night)LK.okN=LK.day+'|'+q.night;else{LK.stopN=true;LK.stop='The till is on '+q.night+', but the league sheet is on '+r.night+'. Nothing is sent.'}}else
   if(q.do==='gone')delete LK.sent[id];
   else if(r.ask)LK.no[id]={sig:sig(q),ask:r.ask};
   else LK.sent[id]={name:r.name,want:q.name,paid:q.paid,isNew:r.isNew,like:r.like||[]}}
  else if(r.stop){LK.stop=r.error}
- else if(r.off||/lock|timeout|timed out/i.test(r.error)&&!/🔒/.test(r.error)){waitS=Math.min(60,waitS?waitS*2:5);LK.lost=true}
+ else if(r.out){LK.stop=r.error;LK.stopT=AU.token}
+ else if(r.off||r.busy||/lock|timeout|timed out/i.test(r.error)&&!/🔒/.test(r.error)){waitS=Math.min(60,waitS?waitS*2:5);LK.lost=true}
  else{LK.no[id]={sig:q.do==='gone'?'gone':sig(q),error:r.error};LK.lost=false}
  lkSave();paint();timer=setTimeout(sync,LK.lost?waitS*1000:50)}
 /* Only small marks are changed here. The list never moves under a finger, and typed text stays. */
@@ -699,21 +702,16 @@ function linkPage(){const P=problems(),n=id=>esc(who(id).name);
  ${P.map(([id,x])=>x.ask?`<div class="ask"><b>${n(id)}: who is it in the league list?</b><div class="row" style="margin-top:8px">${x.ask.map(a=>b('lgis',id+'|'+a,esc(a))).join('')}${b('lgis',id+'|'+who(id).name,'Someone new')}</div><small>Someone new: add the name in Scores first, or the league stops at Make cards.</small></div>`:`<div class="ask"><b>${n(id)}</b><p>${esc(x.error)}</p>${b('lkagain',id,'Try again')}</div>`).join('')}
  ${Object.values(LK.sent).filter(s=>s.isNew).map(s=>`<p><b>${esc(s.name)}</b> is not in Scores.${s.like?.length?` <span class="warn">Looks like ${s.like.map(esc).join(' or ')}, so the league stops at Make cards until ${esc(s.name)} is added in Scores.</span>`:' Check the spelling.'}</p>`).join('')}
  <div class="row">${LK.stop||LK.lost?b('lkagain','','Try again now','go'):''}${b('lkoff','','Turn the link off')}</div>`
- :`<p>When this is on, a player you tap in shows up on the league check-in screen, and the payout list can be fetched here. The till works the same without it.</p><b>Test with the copy only.</b>
- <label class="fld">Address of the web app (ends with /exec)<input id="lu" autocomplete="off" value="${esc(S.lu||LK.url||'')}"></label><label class="fld">Code for the till<input id="lc" autocomplete="off" autocapitalize="off" value="${esc(S.lc||LK.old||'')}"></label>${b('lkon','',S.lkBusy?'Trying…':'Connect','go',S.lkBusy?'disabled':'')}`}`}
+ :`<p>When this is on, a player you tap in shows up on the league check-in screen, and the payout list can be fetched here. The till works the same without it.</p><p><b>This is the test copy.</b> The real league is not touched. Use one device for the league night, so that nobody is paid twice.</p>${b('lkon','',S.lkBusy?'Trying…':'Connect','go',S.lkBusy?'disabled':'')}`}`}
 Object.assign(A,{
  link(){S.view='link'},
- lkon(){const m=$('lu').value.trim().match(/^https:\/\/script\.google\.com\/(?:a\/(?:macros\/)?[\w.-]+\/)?(?:macros\/)?s\/[\w-]+\/exec/),k=$('lc').value.trim();S.lu=$('lu').value.trim();S.lc=k;
-  if(!m){S.msg='The address must start with https://script.google.com and have /exec in it.';return}if(!k){S.msg='Type the code too.';return}
-  S.lkBusy=true;LK.url=m[0];LK.key=k;ask({do:'hello'}).then(r=>{run(()=>{S.lkBusy=false;
-   if(!r.ok){S.msg=r.error+(r.off?' Check the internet, the address, and that a new version is deployed.':'');return}
-   lkLoad();Object.assign(LK,{url:m[0],key:k,on:true,stop:'',lost:false,file:r.file,night:r.night,sent:{},no:{},list:null});lkSave();S.lu=S.lc='';S.msg='Connected to '+r.file+', '+r.night+'.'})})},
+ lkon(){S.lkBusy=true;ask({do:'hello',night:tabName()}).then(r=>{run(()=>{S.lkBusy=false;
+   if(!r.ok){S.msg=r.error==='Wrong code.'?'The league copy has the old script. Paste the new TillLink first.':r.error+(r.off&&AU.token?' Check the internet, and that a new version is deployed.':'');return}
+   lkLoad();Object.assign(LK,{url:LEAGUE,on:true,stop:'',lost:false,file:r.file,night:r.night,sent:{},no:{},list:null});lkSave();S.msg='Connected to '+r.file+', '+r.night+'.'})})},
  lkoff(){LK={day:LK.day,url:LK.url,sent:{},no:{}};lkSave();S.msg='The link is off. Names already on the league list stay there.'},
  lkagain(v){if(v)delete LK.no[v];LK.stop='';LK.lost=false;waitS=0;lkSave()},
  lgis(v){const i=v.indexOf('|'),id=v.slice(0,i);save('lg','setting',{key:'lg:'+id,value:v.slice(i+1),seed:true});S.msg=who(id).name+' is '+v.slice(i+1)+' in the league list.'},
- getlist(){S.plBusy=true;ask({do:'payout',night:tabName()}).then(r=>{if(r.ok&&tabName()&&r.night!==tabName())r={ok:false,error:'The league sheet is on '+r.night+', not '+tabName()+'.'};const typed=$('pn')&&($('pn').value||$('pa').value)?[$('pn').value,$('pa').value]:null;run(()=>{S.plBusy=false;
-   if(!r.ok)S.msg=r.error+' You can type the winners by hand.';else if(!r.ready)S.msg='No results yet for '+r.night+'. Tap the results button in the league first.';
-   else{LK.list={night:r.night,team:r.team,rows:r.rows};lkSave();S.msg=r.rows.length?'The payout list is here.':'The results are ready, but nobody wins money.'}});if(typed&&$('pn')){$('pn').value=typed[0];$('pa').value=typed[1]}})},
+ getlist(){fetchList()},
  payrow(v){const r=LK.list?.rows[+v];if(!r||rowPaid(r))return;const a=round10(r.pay),ref=rowRef(r),t='Give '+r.name+' '+baht(a)+(LK.list.team?' for the team':'')+(a!==r.pay?' (rounded from '+baht(r.pay)+')':'');sure('League payout: '+t,()=>{if(rowPaid(r))return;save(uid(),'payout',{name:r.name,amount:a,typed:r.pay,lref:ref});S.msg='✓ Saved. '+t+'.'})}
 });
 /* ===== STOCK OF DRINKS AND SNACKS =====
@@ -875,6 +873,13 @@ Object.assign(A,{
  sale(v){const raw=$('rp').value,n=Number(raw),p=D.products.find(x=>x.id===v),full=VAR[p.variants[0].id].price;if(raw===''||!Number.isInteger(n)||n<0||n>=full){S.msg='Type a price below '+baht(full)+'.';return}save(uid(),'sale',{item:v,price:n});S.msg=p.name+' costs '+baht(n)+' now.'},
  saleoff(v){save(uid(),'sale',{item:v,price:null});S.msg='Back to the normal price.'}
 });
+/* Fetches the winners. quiet = by itself, while Payout and tabs is open and there is no list yet: it says nothing until the list is there. */
+async function fetchList(quiet){if(S.plBusy)return;S.plBusy=true;let r=await ask({do:'payout',night:tabName()});S.plBusy=false;if(r.ok&&tabName()&&r.night!==tabName())r={ok:false,error:'The league sheet is on '+r.night+', not '+tabName()+'.'};
+ if(r.ok&&r.ready){LK.list={night:r.night,team:r.team,rows:r.rows};lkSave()}
+ const text=!r.ok?r.error+' You can type the winners by hand.':!r.ready?'No results yet for '+r.night+'. Tap the results button in the league first.':r.rows.length?'The payout list is here.':'The results are ready, but nobody wins money.';
+ if(quiet){if(r.ok&&r.ready){S.msg=text;drawCalm()}return}
+ const typed=$('pn')&&($('pn').value||$('pa').value)?[$('pn').value,$('pa').value]:null;run(()=>{S.msg=text});if(typed&&$('pn')){$('pn').value=typed[0];$('pa').value=typed[1]}}
+const autoList=()=>{if(LK.on&&!LK.stop&&!LK.list&&!document.hidden&&inNow()&&S.front==='d'&&!S.view&&!S.cur&&S.lv==='end'&&players().length)fetchList(true)};setInterval(autoList,45000);
 const rowRef=r=>LK.list.night+'|'+r.name.trim().toLowerCase();
 /* Paid from the list, or typed by hand under the same name. */
 const rowPaid=r=>D.live.find(e=>e.type==='payout'&&today(e.t)&&(e.lref?e.lref===rowRef(r):e.name.trim().toLowerCase()===r.name.trim().toLowerCase()));
@@ -1202,7 +1207,7 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='500589447aec',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
+const BUILD='d726b4fc3966',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
 function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:cardNews().length+stockNews().length;sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
  el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
