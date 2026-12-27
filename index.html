@@ -54,7 +54,7 @@ h2{font-size:24px}.cat{margin:12px 0 -4px;color:var(--mute);font-size:16px}
 .ln input{width:62px;text-align:center;flex:none}
 .tot{display:flex;justify-content:space-between;font-size:24px;font-weight:700;padding:10px 0}
 .change{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:var(--beer);border-radius:12px;padding:18px;font-size:30px;font-weight:700}.change b{font-size:52px;line-height:1}button.big{min-height:64px;font-size:22px}
-.rcb{display:block;width:100%;text-align:left;margin-top:8px}.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin:10px 0 14px}.cats button{font-weight:600;padding:6px 4px;border:1px solid var(--line);background:#fff}
+.rcb{display:block;width:100%;text-align:left;margin-top:8px}.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:10px 0 14px}.cats button{font-weight:600;padding:6px 4px;border:1px solid var(--line);background:#fff}
 .fld{display:grid;gap:4px;margin:10px 0}.fld input{width:100%}
 .flagged{box-shadow:inset 5px 0 0 var(--hot)}
 .lh{font-size:16px;margin:12px 0 4px}.lh.ny,.nyt{color:var(--hot);font-weight:800}.ln.wt{background:#fff3c9;border-radius:8px;padding-left:4px;padding-right:6px}.go.dn small,#lvb .go small{color:inherit;opacity:1}.wtb{margin-top:12px}.wtx{flex:1;min-width:0}.wtx b{color:var(--hot)}.wtx small,.phbar [data-a=tolines] small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -241,13 +241,15 @@ const PRODUCTS=[
 /* First page when selling. A fixed order, so the buttons never move. */
 const TOP=['chang','singha','leo','sml','water','card','gintonic','gatorade','coke'];
 /* ===== SHOP =====
+   cat = Discs, or nothing for the tab Shop. In the reports both are Shop.
    One price per item. Every colour and size becomes its own variant with its own stock.
    This is the starting list. Items can be added and changed on the Shop screen; those changes are saved as rows. */
+const shopCat=d=>(d.cat??SHOP.find(x=>x.id===d.id)?.cat)==='Discs'?'Discs':'Shop';
 const SHOP=[
  {id:'cap',name:'Cap',price:300,colours:[],sizes:[]},
  {id:'towel',name:'Towel',price:300,colours:[],sizes:[]},
  {id:'retriever',name:'Disc Retriever',price:600,colours:[],sizes:[]},
- {id:'mamba',name:'Mamba disc',price:700,colours:[],sizes:[]},
+ {id:'mamba',name:'Mamba disc',cat:'Discs',price:700,colours:[],sizes:[]},
  {id:'tshirt',name:'Swine T-shirt 2027',price:600,colours:['Black','White'],sizes:['S','M','L','XL']} // not in the shop yet: colours and sizes are placeholders
 ];
 const START_STOCK={};
@@ -266,7 +268,7 @@ function items(live){VAR=Object.create(null);PRODUCTS.forEach(p=>p.variants.forE
  const own=new Map();SHOP.forEach(define);const at=e=>e.taken||when(e);[...live,...farStock()].sort((a,b)=>at(a)-at(b)).forEach(e=>{if(probe)while(probe.length&&probe[0].t<at(e)){const m=probe.shift();m.was=stock.has(m.v)?stock.get(m.v):null}if(SR.from?isStock(e)&&at(e)<=SR.from:e.o)return;if(e.type==='item')define(e.def);if(e.type==='baritem')own.set(e.def.id,e.def);if(e.type==='stock')stock.set(e.v,e.set);if(e.type==='delivery')stock.set(e.v,(stock.get(e.v)||0)+e.add);if(e.type==='line'&&VAR[e.item]?.p.parts){Object.entries(VAR[e.item].p.parts).forEach(([k,n])=>{if(stock.has(k))stock.set(k,stock.get(k)-e.qty*n)});return}if(e.type==='line'&&(e.item.startsWith('shop:')||stock.has(e.item)))stock.set(e.item,(stock.get(e.item)||0)-e.qty)});
  if(probe)probe.forEach(m=>{m.was=stock.has(m.v)?stock.get(m.v):null});
  Object.values(VAR).forEach(v=>{if(v.p.parts)stock.delete(v.id)});
- const shop=[...defs.values()].map(d=>{const now=new Set(shopVariants(d).map(v=>v.id)),p={id:d.id,name:d.name,dept:'Shop',cat:'Shop',hidden:d.hidden,def:d};
+ const shop=[...defs.values()].map(d=>{const now=new Set(shopVariants(d).map(v=>v.id)),p={id:d.id,name:d.name,dept:'Shop',cat:shopCat(d),hidden:d.hidden,def:d};
   const all=[...ever.get(d.id).values()].map(v=>({...v,price:d.price}));all.forEach(v=>{VAR[v.id]={...v,p,label:label(p,v)}});
   p.variants=all.filter(v=>now.has(v.id)||stock.get(v.id));return p});
  const mine=[...own.values()].map(d=>{const p={id:d.id,name:d.name,dept:'Bar',cat:d.cat,stamps:d.stamps,soft:d.cat==='Soft drinks',six:d.cat==='Soft drinks',pack:d.pack,low:d.low,hidden:d.hidden,own:d},v={id:d.id,price:d.price};VAR[d.id]={...v,p,label:d.name};p.variants=[v];return p});
@@ -709,7 +711,8 @@ const A={
   const cost=$('ik').value===''?null:Number($('ik').value);if(cost!==null&&!(cost>=0&&cost<=100000)){S.msg='The purchase price is not right.';return}
   if((colours.length||1)*(sizes.length||1)>60){S.msg='That is too many variants. The most is 60.';return}
   if(D.products.some(p=>p.id!==v&&p.name.toLowerCase()===name.toLowerCase())){S.msg=name+' is already in the till.';return}
-  const id=v||uid(),old=D.shop.find(p=>p.id===id)?.def;const a=uid();save(a,'item',{def:{id,name,price,cost,colours,sizes,hidden:!!old?.hidden}});if(!old)picSave(a,id);S.form=null;S.edit=id;S.msg=name+' is saved. Now type how many you have of each.'},
+  const id=v||uid(),old=D.shop.find(p=>p.id===id)?.def;const a=uid();save(a,'item',{def:{id,name,cat:old?shopCat(old):S.stk==='disc'?'Discs':'Shop',price,cost,colours,sizes,hidden:!!old?.hidden}});if(!old)picSave(a,id);S.form=null;S.edit=id;S.msg=name+' is saved. Now type how many you have of each.'},
+ shtab(x){const i=x.lastIndexOf('|'),d=D.shop.find(p=>p.id===x.slice(0,i)).def,cat=x.slice(i+1);if(shopCat(d)!==cat)save(uid(),'item',{def:{...d,cat}});S.stk=cat==='Discs'?'disc':'shop';S.form=null;S.msg=d.name+' is under '+cat+'.'},
  hide(v){const d=D.shop.find(p=>p.id===v).def;save(uid(),'item',{def:{...d,hidden:!d.hidden}});S.msg=d.name+(d.hidden?' is back in the till.':' is hidden from the till.')},
  again(v){const x=who(v).last;A.open(v);A.add(x)},
  rem(v){change(v,groups(S.cur)[v].qty-1)},
@@ -830,7 +833,7 @@ const stockText=v=>!D.stock.has(v)?'Not counted yet':left0(v)<0?'<span class="wa
 const units=v=>[...new Set([packOf(v),...(VAR[v].p.six?[6]:[]),1])],dl=v=>S.dl[v]||{n:0,u:0},unit=v=>isBt(v)?dl(v).ml??packOf(v):units(v)[dl(v).u]||packOf(v),dlAdd=v=>dl(v).n*(isBt(v)?dr(unit(v)):unit(v)),unitName=n=>n===1?'Pieces':'Packs of '+n,dlItems=()=>inTill().filter(p=>dl(p.id).n>0);
 const dlSave=()=>{const n=dlItems().length;return n?'Save delivery, '+n+(n>1?' items':' item'):'Save delivery'};
 const byCat=(f,L)=>[...new Set(L.map(p=>p.cat))].map(c=>`<h3 class="cat">${esc(c)}</h3><div class="stk">${L.filter(p=>p.cat===c).map(f).join('')}</div>`).join('');
-const stockHead=()=>`<div class="row"><h2>Stock</h2><span class="sp"></span>${b('shop','','Back')}</div><div class="row" style="margin:12px 0">${[['bar','Drinks and snacks'],['shop','Shop']].map(([k,t])=>b('stk',k,t,S.stk===k?'hi':'',`aria-pressed="${S.stk===k}"`)).join('')}<span class="sp"></span>${S.stk==='bar'?(canInv()?b('iv','count',Object.keys(IV.d).length?'Go on with the inventory':'Inventory'):'')+b('newitem','','New item')+b('dlnew','',dlItems().length?'Go on with the delivery':'New delivery','go'):''}</div>${stockShare()}`;
+const stockHead=()=>`<div class="row"><h2>Stock</h2><span class="sp"></span>${b('shop','','Back')}</div><div class="row" style="margin:12px 0">${[['bar','Drinks and snacks'],['disc','Discs'],['shop','Shop']].map(([k,t])=>b('stk',k,t,S.stk===k?'hi':'',`aria-pressed="${S.stk===k}"`)).join('')}<span class="sp"></span>${S.stk==='bar'?(canInv()?b('iv','count',Object.keys(IV.d).length?'Go on with the inventory':'Inventory'):'')+b('newitem','','New item')+b('dlnew','',dlItems().length?'Go on with the delivery':'New delivery','go'):''}</div>${stockShare()}`;
 function delivery(){return `<div class="row"><h2>New delivery</h2><span class="sp"></span>${b('dlback','','Back')}</div><p>Type how many packs of each came. Then save everything at once. Tap Packs of 24 to change to smaller packs or pieces. For spirits, type how many bottles and tap the size.</p>
  <div class="dlbar">${b('dlsave','',dlSave(),'go',(dlItems().length?'':'disabled ')+'id="dls"')}${b('dlclear','','Start over')}</div>
  ${byCat(p=>{const v=p.id,d=dl(v);return `<div class="stl${d.n?' on':''}" data-row="${v}"><div class="nm"><b>${esc(p.name)}</b><small data-sum="${v}">${dlSum(v)}</small></div>${p.bottle?sizeRow(v,unit(v)):b('dlpcs',v,unitName(unit(v))+' ⇄','un',`aria-label="${esc(p.name)}: ${unitName(unit(v))}. Tap to change"`)}<div class="qt">${b('dlstep',v+'|-1','−','',`aria-label="One less ${esc(p.name)}"`)}<input type="number" inputmode="numeric" min="0" max="999" value="${d.n||''}" placeholder="0" data-dl="${v}" aria-label="How many ${esc(p.name)}">${b('dlstep',v+'|1','+','',`aria-label="One more ${esc(p.name)}"`)}</div></div>`},inTill())}`}
@@ -947,10 +950,10 @@ function picBox(p){const d=S.pd,own=p&&D.pics.has(p.id),f=S.fr;
  ${f?frameBox(p):d?`<div class="row" style="margin-top:8px">${p?b('picsave',p.id,'Save picture','go'):'<span>It is saved with the item.</span>'}${b('picframe',d.pic,'Change the frame')}${b('picno','','Cancel picture')}</div>`:own?`<div class="row" style="margin-top:8px">${b('picframe',D.pics.get(p.id).pic,'Change the frame')}${b('picoff',p.id,'Take away this picture')}</div>`:''}</div>`}
 /* A new item. The tab decides what more there is to fill in. */
 const TABS={Beer:{st:4,pack:24,low:24},Spirits:{st:4,pack:''},'Soft drinks':{st:1,pack:24,low:12},Snacks:{st:0,pack:6}};
-const tabRow=now=>`<p style="margin:10px 0 4px">Which tab?</p><div class="row">${[...Object.keys(TABS),'Shop'].map(t=>b('nftab',t,t,now===t?'hi':'',`aria-pressed="${now===t}"`)).join('')}</div>`;
+const tabRow=now=>`<p style="margin:10px 0 4px">Which tab?</p><div class="row">${[...Object.keys(TABS),'Discs','Shop'].map(t=>b('nftab',t,t,now===t?'hi':'',`aria-pressed="${now===t}"`)).join('')}</div>`;
 const ownFld=(f,l,num)=>`<label class="fld"><span>${l}</span><input data-nf="${f}" value="${esc(S.nf[f]??'')}" autocomplete="off" ${num?'type="number" inputmode="numeric" min="0"':''}></label>`;
 function ownItem(){const n=S.nf,p=n.id&&D.products.find(x=>x.id===n.id);
- return `<div class="row"><h2>${p?esc(p.name):'New item'}</h2><span class="sp"></span>${b('nfno','','Back')}</div>${ownFld('name','Name')}${ownFld('price','Price in baht',1)}${p?tabRow(n.cat).replace(/<button[^>]*data-v="Shop".*?<\/button>/,''):tabRow(n.cat)}
+ return `<div class="row"><h2>${p?esc(p.name):'New item'}</h2><span class="sp"></span>${b('nfno','','Back')}</div>${ownFld('name','Name')}${ownFld('price','Price in baht',1)}${p?tabRow(n.cat).replace(/<button[^>]*data-v="(Discs|Shop)".*?<\/button>/g,''):tabRow(n.cat)}
  ${n.cat?`<p style="margin:12px 0 4px">On a beer card it takes</p><div class="row">${[[0,'Not on the card'],[1,'¼ stamp'],[2,'½ stamp'],[4,'1 stamp']].map(([v,t])=>b('nfst',v,t,n.st===v?'hi':'',`aria-pressed="${n.st===v}"`)).join('')}</div>
  ${ownFld('pack','How many in a pack when you buy it. Empty if it is not counted.',1)}${p?'':ownFld('have','How many are there now? You can count later.',1)}`:''}${p?'':picBox()}${b('nfsave','',p?'Save':'Save the new item','go wide')}`}
 Object.assign(A,{
@@ -967,7 +970,7 @@ Object.assign(A,{
   (async()=>{const L=await navigator.clipboard.read();for(const i of L){const t=i.types.find(t=>t.startsWith('image/'));if(t)return picTake(await i.getType(t))}say()})().catch(say)},
  newitem(){S.nf={id:'',cat:'',name:'',price:'',st:0,pack:'',have:''};S.pd=S.fr=null},
  nfno(){const id=S.nf.id;S.nf=null;S.pd=S.fr=null;S.sk=id},
- nftab(t){const n=S.nf||{id:'',name:S.form?.name||'',price:S.form?.price||'',have:''};if(t==='Shop'){S.form={name:n.name,price:n.price,cost:'',colours:'',sizes:''};S.nf=null;S.stk='shop';S.edit='';return}
+ nftab(t){const n=S.nf||{id:'',name:S.form?.name||'',price:S.form?.price||'',have:''};if(t==='Shop'||t==='Discs'){S.form={name:n.name,price:n.price,cost:S.form?.cost||'',colours:S.form?.colours||'',sizes:S.form?.sizes||''};S.nf=null;S.stk=t==='Discs'?'disc':'shop';S.edit='';return}
   S.nf=n.id?{...n,cat:t}:{...n,cat:t,st:TABS[t].st,pack:TABS[t].pack};S.stk='bar';S.edit=null;S.form=null},
  nfst(v){S.nf.st=+v},
  nfsave(){if(S.fr){frDone(()=>A.nfsave());return}const n=S.nf,name=n.name.trim().replace(/\s+/g,' ').slice(0,40),int=(x,a,z)=>{const k=Number(x);return x===''||x==null?'':Number.isInteger(k)&&k>=a&&k<=z?k:null},price=int(n.price,0,100000),pack=int(n.pack,1,999),have=int(n.have,0,9999);
@@ -1024,7 +1027,7 @@ function sell(c){const vp=D.shop.find(p=>p.id===S.vp),P=D.products.filter(p=>!p.
  const one=(v,name)=>{const x=VAR[v],s=cost(x),on=s&&(S.use||c.id==='x')&&c.bal>=s&&(c.id==='x'||priceFor(c.id,v,c.t).price>0);const pic=!name,t=esc(name||x.label)+`<small>${v==='card'&&c.id!=='x'&&discOf(c.id)>=100?'Not with 100% discount':on?num(s)+' stamp':priceHtml(priceFor(c.to||(c.id==='x'?'':c.id),v,c.t))}${x.p.dept==='Shop'||isLow(v)?', '+st(left0(v)):''}</small>`;return b('add',v,pic?`${picTag(x.p)}<span class="tx">${t}</span>`:t,(v==='card'?'hi ':'')+(pic?'tp':''))};
  if(q){const w=q.split(/\s+/),hit=P.flatMap(p=>p.variants).filter(v=>w.every(t=>(VAR[v.id].label+' '+VAR[v.id].p.cat).toLowerCase().includes(t)));
   return `<div class="grid">${hit.slice(0,30).map(v=>one(v.id)).join('')}</div>${hit.length?'':'<p>No item with that name.</p>'}`}
- const cats=['Most sold',...new Set(P.map(p=>p.cat))],show=S.dept==='Most sold'?TOP.map(i=>P.find(p=>p.id===i)).filter(Boolean):P.filter(p=>p.cat===S.dept);
+ const C_=[...new Set(P.map(p=>p.cat))].filter(c=>c!=='Discs'),cats=['Most sold',...C_];if(P.some(p=>p.cat==='Discs'))cats.splice(cats.indexOf('Snacks')+1||cats.length,0,'Discs');const show=S.dept==='Most sold'?TOP.map(i=>P.find(p=>p.id===i)).filter(Boolean):P.filter(p=>p.cat===S.dept);
  return `<div class="cats">${cats.map(d=>b('dept',d,d,S.dept===d?'hi':'',`aria-pressed="${S.dept===d}"`)).join('')}</div><div class="grid">${show.map(p=>p.variants.length>1?b('variants',p.id,`${picTag(p)}<span class="tx">${esc(p.name)}<small>${priceHtml(priceFor(c.to||(c.id==='x'?'':c.id),p.variants[0].id,c.t))}, ${st(p.variants.reduce((t,v)=>t+left0(v.id),0))}</small></span>`,S.vp===p.id?'hi tp':'tp',`aria-expanded="${S.vp===p.id}"`):one(p.variants[0].id)).join('')}</div>`
   +(vp?`<div class="tick"><b>${esc(vp.name)}: which one?</b><div class="grid">${vp.variants.map(v=>one(v.id,[v.colour,v.size].filter(Boolean).join(', ')||'No colour or size')).join('')}</div></div>`:'')}
 /* Phone only: the list of what is bought is far down there, so the sum and the pay button follow along at the bottom. */
@@ -1205,7 +1208,7 @@ const IVKEY='sdgtill-own1-inventory';let IV={d:{},wait:[],sent:[]},IR=null,ivBus
 const ivSave=()=>{try{localStorage.setItem(IVKEY,JSON.stringify(IV))}catch(e){saveError='The device is full. The inventory is not kept if the till is closed.'}},canInv=()=>(AU.staff||[]).find(p=>ck(p.name)===ck(AU.name||''))?.inv===true;
 /* Shop items only when they have been counted or delivered some time. */
 let everN=null,everS=null;const everIn=()=>{if(everN!==D){everN=D;everS=new Set([...EV,...farStock()].filter(e=>e.type==='stock'||e.type==='delivery').map(e=>e.v))}return everS};
-const ivItems=()=>[...D.products.filter(p=>p.pack&&p.dept==='Bar'&&(!p.hidden||left0(p.id))).map(p=>({v:p.id,name:p.name,cat:p.cat,p})),...D.shop.flatMap(p=>p.variants.filter(v=>left0(v.id)||!p.hidden&&everIn().has(v.id)).map(v=>({v:v.id,name:VAR[v.id].label,cat:'Shop',p})))];
+const ivItems=()=>[...D.products.filter(p=>p.pack&&p.dept==='Bar'&&(!p.hidden||left0(p.id))).map(p=>({v:p.id,name:p.name,cat:p.cat,p})),...D.shop.flatMap(p=>p.variants.filter(v=>left0(v.id)||!p.hidden&&everIn().has(v.id)).map(v=>({v:v.id,name:VAR[v.id].label,cat:p.cat,p})))].sort((x,y)=>(x.cat==='Shop')-(y.cat==='Shop'));
 /* What is counted for one item: a number, null = nothing typed yet, or a text that says what is wrong. */
 function ivNum(v){const x=IV.d[v];if(!x)return null;const has=x.n!==''&&x.n!=null,n=Number(x.n);if(!isBt(v))return !has?null:Number.isInteger(n)&&n>=0&&n<=9999?n:'Type a whole number.';
  if(!has&&x.o==null)return null;const z=x.z??packOf(v);if(!okSize(z))return badSize;if(!has||!Number.isInteger(n)||n<0||n>999)return 'Type how many full bottles. 0 is fine.';if(x.o==null)return 'Tap how much is left in the open bottle.';return n*dr(z)+Math.round(dr(z)*x.o/4)}
@@ -1260,12 +1263,12 @@ function shop(){if(S.iv&&canInv())return inventory();if(S.dlOn)return delivery()
  const p=D.shop.find(x=>x.id===S.edit),isNew=S.edit==='';
  if(p||isNew){const f=S.form||(p?{name:p.name,price:p.def.price,cost:p.def.cost??'',colours:p.def.colours.join(', '),sizes:p.def.sizes.join(', ')}:{name:'',price:'',cost:'',colours:'',sizes:''});
   const fld=(id,l,v,x='')=>`<label class="fld"><span>${l}</span><input id="${id}" value="${esc(v)}" autocomplete="off" ${x}></label>`;
-  return `<div class="row"><h2>${p?esc(p.name):'New item'}</h2><span class="sp"></span>${b('edit','-','Back')}</div>${p?picBox(p):tabRow('Shop')}
+  return `<div class="row"><h2>${p?esc(p.name):'New item'}</h2><span class="sp"></span>${b('edit','-','Back')}</div>${p?picBox(p)+`<p style="margin:10px 0 4px">Which tab?</p><div class="row">${['Discs','Shop'].map(t=>b('shtab',p.id+'|'+t,t,p.cat===t?'hi':'',`aria-pressed="${p.cat===t}"`)).join('')}</div>`:tabRow(S.stk==='disc'?'Discs':'Shop')}
   ${fld('in','Name',f.name)}${fld('ip','Price in baht',f.price,'type="number" inputmode="numeric" min="0"')}${fld('ik','Purchase price in baht, if you know it',f.cost,'type="number" inputmode="decimal" min="0"')}${fld('ic','Colours, with a comma between. Empty if there is only one.',f.colours,'placeholder="Black, White"')}${fld('is','Sizes, with a comma between. Empty if there is only one.',f.sizes,'placeholder="S, M, L, XL"')}
   ${p?'':picBox()}${b('saveitem',p?p.id:'','Save item','go wide')}
   ${p?`<h2 style="margin-top:20px">Stock</h2><p>Type how many there are now.</p><table>${p.variants.map(v=>`<tr><td>${esc([v.colour,v.size].filter(Boolean).join(', ')||'No colour or size')}</td><td class="r"><input type="number" inputmode="numeric" min="0" value="${left0(v.id)}" data-stock="${esc(v.id)}" aria-label="Stock of ${esc(VAR[v.id].label)}" style="width:100px"></td></tr>`).join('')}</table>${saleBox(p)}${b('hide',p.id,p.hidden?'Show in the till again':'Hide from the till')}`:''}`}
- return stockHead()+`<div class="row"><b>Shop items</b><span class="sp"></span>${b('edit','','New item','go')}</div><p>Tap an item to change it or count the stock.</p>
- <div class="grid">${D.shop.map(p=>b('edit',p.id,esc(p.name)+`<small>${p.variants[0]&&VAR[p.variants[0].id].sale!=null?priceHtml({price:VAR[p.variants[0].id].sale,full:p.def.price,why:1}):baht(p.def.price)}<br>${p.variants.reduce((t,v)=>t+left0(v.id),0)} in stock${p.variants.length>1?', '+p.variants.length+' variants':''}${p.hidden?'<br>Hidden':''}</small>`)).join('')}</div>`}
+ return stockHead()+`<div class="row"><b>${S.stk==='disc'?'Discs':'Shop items'}</b><span class="sp"></span>${b('edit','',S.stk==='disc'?'New disc':'New item','go')}</div><p>Tap an item to change it or count the stock.</p>
+ <div class="grid">${D.shop.filter(p=>p.cat===(S.stk==='disc'?'Discs':'Shop')).map(p=>b('edit',p.id,esc(p.name)+`<small>${p.variants[0]&&VAR[p.variants[0].id].sale!=null?priceHtml({price:VAR[p.variants[0].id].sale,full:p.def.price,why:1}):baht(p.def.price)}<br>${p.variants.reduce((t,v)=>t+left0(v.id),0)} in stock${p.variants.length>1?', '+p.variants.length+' variants':''}${p.hidden?'<br>Hidden':''}</small>`)).join('')}</div>`}
 /* What the used part of the card in use went to, in quarters. Drinks use the oldest stamps first, also over several days.
    A stamp that was used before the till knew the drink (a paper card) has no item. Whole stamps come first, then halves and quarters, so one drink is never cut in two. */
 function onCard(c,used){const add=[],eat=[];[...D.live,...D.far].filter(e=>e.cust===c.id&&counts(e)).sort((x,y)=>when(x)-when(y)).forEach(e=>{
@@ -1425,7 +1428,7 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='dfaf47e9af65',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
+const BUILD='b515f464dc16',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
 function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:untold();sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
  el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
