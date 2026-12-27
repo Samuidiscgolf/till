@@ -609,7 +609,7 @@ const doneText=P=>[P.st?stText(P.st)+' from beer card':'',P.money?(S.cur?baht(P.
 const doneBtn=(P,c='')=>b('wdone','',`Done<small>${S.cur?'':P.n?P.n+(P.n===1?' player: ':' players: '):''}${P.n?doneText(P):'Choose a name first'}</small>`,'go dn '+c,P.n?'':'disabled');
 const waitRows=P=>`<h3 class="lh ny">Not saved yet</h3>`+P.rows.map(x=>`<div class="ln wt">${b('wrem',x.v,'−','',`aria-label="Take away one ${esc(VAR[x.v].label)}"`)}<input type="number" inputmode="numeric" min="0" max="200" value="${x.q}" data-w="${esc(x.v)}" aria-label="How many ${esc(VAR[x.v].label)}, not saved yet"><span>${esc(VAR[x.v].label)}${x.why?`<small class="dsc">${esc(x.why)}</small>`:''}</span><span>${[x.st?num(x.st)+' st.':'',x.p?baht(x.p):''].filter(Boolean).join('<br>')||(P.n?'Free':'')}</span></div>`).join('');
 /* Saves what waits, as one step, and says what was done. */
-const SHOW=1000;let showWas=null,showEnd=0;
+const SHOW=2000;let showWas=null,showEnd=0;
 function showCard(m){const id=S.cs.length===1&&S.cs[0],n=id?D.live.filter(e=>e.act===S.csAct&&e.type==='line'&&e.cust===id&&e.how==='card'&&e.stamps>0).reduce((t,e)=>t+e.qty,0):0;S.msg=m;if(!n)return;
  const x=S.show={id,n,m,t:Date.now()};setTimeout(()=>{if(S.show!==x)return;S.show=null;showEnd=Date.now();draw()},SHOW)}
 const cardUp=()=>{const c=who(S.show.id),now=D.live.filter(e=>e.act===S.csAct&&e.type==='line'&&e.cust===c.id);return `<h2>${esc(c.name)}</h2><p class="new">✓ ${groupLines(now.map(l=>({name:l.name,price:0,qty:l.qty}))).map(i=>i.qty+' × '+esc(i.name)).join(', ')}</p>${stampCard(c,S.show.n)}`};
@@ -1439,12 +1439,18 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='44e552c5e4f8',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
+const BUILD='b7058ee99212',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
 function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:untold();sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
- el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
+ el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syGet?'Getting it…':syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
 const begun=()=>!!(S.w.length||S.bt||S.view==='shop'&&S.iv==='count'&&Object.keys(IV.d).length||S.view==='fix'||S.view==='pay1'||S.pay||S.paper||S.pick||S.multi||S.sel.length||S.perDrink.length||S.nf||S.form||S.fr||S.pd||S.ask||S.like||S.dlOn||dlItems().length||document.activeElement?.matches?.('input,select,textarea')||[...document.querySelectorAll('#till input:not([type=file])')].some(i=>i.value!==i.defaultValue));
-async function newer(){try{const r=await fetch('version.txt',{cache:'no-store',signal:AbortSignal.timeout?.(8000)}),v=r.ok?(await r.text()).trim():'';return /^[a-f0-9]{12}$/.test(v)&&v!==BUILD}catch(e){return false}}
+/* The number of a newer version, or ''. Just after an update GitHub can still give the number of the version before: that one is not new. */
+async function newer(){try{const r=await fetch('version.txt',{cache:'no-store',signal:AbortSignal.timeout?.(8000)}),v=r.ok?(await r.text()).trim():'',g=JSON.parse(localStorage.getItem(GOT)||'{}');
+ return /^[a-f0-9]{12}$/.test(v)&&v!==BUILD&&!(g.v===BUILD&&g.was===v&&Date.now()-g.t<9e5)?v:''}catch(e){return ''}}
+/* Fetches the whole new page and keeps it on the device. Only then is the page loaded again. */
+async function getNew(v){if(!self.caches||!navigator.serviceWorker)return true;
+ try{const r=await fetch('v/'+v+'.html',{cache:'no-store',signal:AbortSignal.timeout?.(18e4)}),h=r.ok?await r.text():'';if(!h.includes("const BUILD='"+v+"'"))return false;
+  const c=await caches.open('sdgtill-own-1');await c.put('./',new Response(h,{headers:{'content-type':'text/html; charset=utf-8'}}));await c.put('fresh',new Response(String(Date.now())));localStorage.setItem(GOT,JSON.stringify({v,was:BUILD,t:Date.now()}));return true}catch(e){return false}}
 async function syncAll(){if(syOn)return;syOn=true;syLook();const wait=ms=>new Promise(r=>setTimeout(r,ms)),t=AU.token;let ok=false,text='';
  try{if(t){cWait=0;cFull=sFull=true;xMore=false;
    for(let i=0;i<20;i++){while(cBusy)await wait(100);await cardRun();if(cState!=='ok'||AU.token!==t)break;if(!cFull&&!xMore&&!cardNews().length&&(xState!=='ok'||!salesNews().rows.length)&&(sState!=='ok'||!SR.from||!sFull&&!stockNews().length)){ok=true;break}}
@@ -1454,7 +1460,9 @@ async function syncAll(){if(syOn)return;syOn=true;syLook();const wait=ms=>new Pr
  const n=untold(),SA=xState==='ok'?'Sales, beer cards':'Beer cards';
  text=!t?'You logged in without internet. Log out and log in again with internet to share.':ok&&news().length?'The beer cards are shared, '+clock(Date.now())+'. The customer list did not answer, try again in a while.':ok&&sState==='ok'?(SR.from?SA+', stock and customers':SA+' and customers')+' are shared, '+clock(Date.now())+'.'+(SR.from?'':' The stock is still counted on this device only. Tap Stock to share it.'):ok?'The beer cards are shared, '+clock(Date.now())+'. The stock did not answer, try again in a while.':'No contact right now. '+(n?n+(n===1?' change is':' changes are')+' saved on this device and will be sent later.':'Everything is saved on this device.');
  if(ok&&sState==='ok'&&!news().length)syDone=Date.now();else syFail=Date.now();
- if(syNew){if(begun()||finger)text+=' There is a new version of the till. Finish this first, then tap Sync again.';
+ let got=false;if(syNew){syOn=syGet=true;syLook();try{got=await getNew(syNew)}finally{syOn=syGet=false}if(!inNow()){syLook();return}}
+ if(syNew&&!got){syDone=0;text+=' There is a new version of the till, but it could not be fetched now. You can go on as usual. Tap Sync again in a few minutes.'}
+ else if(syNew){if(begun()||finger)text+=' There is a new version of the till. Finish this first, then tap Sync again.';
   else{try{sessionStorage.setItem(AFTER,JSON.stringify({b:BUILD,f:S.front,c:S.cur,v:['','shop','cash','day','list'].includes(S.view)?S.view:'',m:text}))}catch(e){}location.reload();return}}
  S.msg=text;syLook();setTimeout(syLook,4200);drawCalm();autoList()}
 /* Back to the same place after a new version is loaded. */
