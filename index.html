@@ -882,7 +882,7 @@ async function fetchList(quiet){if(S.plBusy)return;S.plBusy=true;let r=await ask
  const typed=$('pn')&&($('pn').value||$('pa').value)?[$('pn').value,$('pa').value]:null;run(()=>{S.msg=text});if(typed&&$('pn')){$('pn').value=typed[0];$('pa').value=typed[1]}}
 const autoList=()=>{if(LK.on&&!LK.stop&&!LK.list&&!document.hidden&&inNow()&&tabName()&&players().length)fetchList(true)};
 /* How many winners still wait for their money. */
-const toPay=()=>LK.on&&LK.list&&LK.list.night===tabName()?LK.list.rows.filter(r=>!rowPaid(r)).length:0;setInterval(autoList,45000);
+const toPay=()=>LK.on&&LK.list&&LK.list.night===tabName()?LK.list.rows.filter(r=>!rowPaid(r)).length:0;setInterval(autoList,45000);setTimeout(autoList,2500);document.addEventListener('visibilitychange',()=>setTimeout(autoList,300));
 const rowRef=r=>LK.list.night+'|'+r.name.trim().toLowerCase();
 /* Paid from the list, or typed by hand under the same name. */
 const rowPaid=r=>D.live.find(e=>e.type==='payout'&&today(e.t)&&(e.lref?e.lref===rowRef(r):e.name.trim().toLowerCase()===r.name.trim().toLowerCase()));
@@ -1210,7 +1210,7 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='66ecd587d371',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
+const BUILD='e5af954265cd',AFTER='sdgtill-own1-after';let syOn=false,syNew=false,sySince=0,syDone=0,syFail=0;
 function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:cardNews().length+stockNews().length;sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
  el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
@@ -1227,7 +1227,7 @@ async function syncAll(){if(syOn)return;syOn=true;syLook();const wait=ms=>new Pr
  if(ok&&sState==='ok'&&!news().length)syDone=Date.now();else syFail=Date.now();
  if(syNew){if(begun()||finger)text+=' There is a new version of the till. Finish this first, then tap Sync again.';
   else{try{sessionStorage.setItem(AFTER,JSON.stringify({b:BUILD,f:S.front,c:S.cur,v:['','shop','cash','day','list'].includes(S.view)?S.view:'',m:text}))}catch(e){}location.reload();return}}
- S.msg=text;syLook();setTimeout(syLook,4200);drawCalm()}
+ S.msg=text;syLook();setTimeout(syLook,4200);drawCalm();autoList()}
 /* Back to the same place after a new version is loaded. */
 function syBack(){let a;try{a=JSON.parse(sessionStorage.getItem(AFTER));sessionStorage.removeItem(AFTER)}catch(e){}if(!a||!inNow())return;if(F[a.f])S.front=a.f;S.cur=a.c&&who(a.c)?a.c:S.front==='c'?'w':null;S.view=a.v||'';S.msg=a.m+(a.b!==BUILD?' The new version of the till is loaded.':'');draw()}
 function cardState(){const n=cardNews().length,k=n===1?'1 beer card change':n+' beer card changes';
