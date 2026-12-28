@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>if(/\/(reports|members)\//.test(location.pathname)&&navigator.serviceWorker)(async()=>{const k='sdgtill-otherpage';try{if(+sessionStorage.getItem(k)>2)return;sessionStorage.setItem(k,+sessionStorage.getItem(k)+1);const r=await navigator.serviceWorker.getRegistration();if(!r)return;await r.update();for(let i=0;i<50&&(r.installing||r.waiting);i++)await new Promise(f=>setTimeout(f,200));location.reload()}catch(e){}})()</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SDG Till</title>
 <meta name="robots" content="noindex,nofollow">
@@ -1034,7 +1035,7 @@ function sell(c){const vp=D.shop.find(p=>p.id===S.vp),P=D.products.filter(p=>!p.
  if(q){const w=q.split(/\s+/),hit=P.flatMap(p=>p.variants).filter(v=>w.every(t=>(VAR[v.id].label+' '+VAR[v.id].p.cat).toLowerCase().includes(t)));
   return `<div class="grid">${hit.slice(0,30).map(v=>one(v.id)).join('')}</div>${hit.length?'':'<p>No item with that name.</p>'}`}
  const C_=[...new Set(P.map(p=>p.cat))].filter(c=>c!=='Discs'),cats=['Most sold',...C_];if(P.some(p=>p.cat==='Discs'))cats.splice(cats.indexOf('Snacks')+1||cats.length,0,'Discs');const show=S.dept==='Most sold'?TOP.map(i=>P.find(p=>p.id===i)).filter(Boolean):P.filter(p=>p.cat===S.dept);
- return `<div class="cats">${cats.map(d=>b('dept',d,d,S.dept===d?'hi':'',`aria-pressed="${S.dept===d}"`)).join('')}</div><div class="grid">${show.map(p=>p.variants.length>1?b('variants',p.id,`${picTag(p)}<span class="tx">${esc(p.name)}<small>${priceHtml(priceFor(c.to||(c.id==='x'?'':c.id),p.variants[0].id,c.t))}, ${st(p.variants.reduce((t,v)=>t+left0(v.id),0))}</small></span>`,S.vp===p.id?'hi tp':'tp',`aria-expanded="${S.vp===p.id}"`):one(p.variants[0].id)).join('')}</div>`
+ return `<div class="cats">${cats.map(d=>b('dept',d,d==='Member'?'Member / Tourist':d,S.dept===d?'hi':'',`aria-pressed="${S.dept===d}"`)).join('')}</div><div class="grid">${show.map(p=>p.variants.length>1?b('variants',p.id,`${picTag(p)}<span class="tx">${esc(p.name)}<small>${priceHtml(priceFor(c.to||(c.id==='x'?'':c.id),p.variants[0].id,c.t))}, ${st(p.variants.reduce((t,v)=>t+left0(v.id),0))}</small></span>`,S.vp===p.id?'hi tp':'tp',`aria-expanded="${S.vp===p.id}"`):one(p.variants[0].id)).join('')}</div>`
   +(vp?`<div class="tick"><b>${esc(vp.name)}: which one?</b><div class="grid">${vp.variants.map(v=>one(v.id,[v.colour,v.size].filter(Boolean).join(', ')||'No colour or size')).join('')}</div></div>`:'')}
 /* Phone only: the list of what is bought is far down there, so the sum and the pay button follow along at the bottom. */
 function phBar(c,t,G){if(S.pay)return `<div class="phbar cr"><span>To pay <b>${baht(t)}</b>. Cash received:</span>${[...new Set([t,500,1000,2000,3000])].filter(v=>v>=t).slice(0,4).map(v=>b('done',v,v===t?'Exact':baht(v),v===t?'yes':'')).join('')}</div>`;
@@ -1439,7 +1440,7 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='b7058ee99212',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
+const BUILD='43e6a9da2973',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
 function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:untold();sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
  el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syGet?'Getting it…':syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
