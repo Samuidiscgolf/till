@@ -653,7 +653,7 @@ const A={
   if(on&&LK.on&&tonight()?.id!==x.id&&(N||Object.keys(LK.sent).length)){S.msg='Not changed. The names are already on the league list for '+nightName()+'. Take them off first with Not playing.';return}
   if(LK.on){LK.list=LK.look=LK.soon=null;if(LK.stopN){LK.stop='';LK.stopN=false}lkSave()}
   if(tonight()?.id!==x.id)save(uid(),'setting',{key:'night',value:{day:day(Date.now()),kind:x.kind,id:x.id}});S.lgOn=false;S.lg='';S.msg='✓ '+x.n+(on?' it is.':' is started.')+' Tap the names as they pay.'},
- join(v){late(who(v).name,v,()=>{if(!fees().some(l=>l.cust===v))arrived(v,arrive(uid(),v))})},
+ join(v){if(LK.skip?.[v]){delete LK.skip[v];lkSave()}late(who(v).name,v,()=>{if(!fees().some(l=>l.cust===v))arrived(v,arrive(uid(),v))})},
  newplayer(){const n=$('q').value.trim().slice(0,30);if(!n){S.msg='Type the name in the box first, then tap New.';return}
   if(closed()){S.msg=CLOSED;return}if(asks(n,true))return;late(n,'',()=>{const a=uid(),c=save(a,'customer',{name:n});arrived(c.id,arrive(a,c.id))})},
  likeyes(v){const w=likeWas,c=w&&who(v);if(!c)return;if(!w.lg){A.open(v);return}if(fees().some(l=>l.cust===v)){S.msg=c.name+' is already on the league list.';return}A.join(v)},
@@ -769,7 +769,7 @@ const A={
 const LEAGUE='https://script.google.com/macros/s/AKfycbywROVV9TQYbiF0kwp4K-f2L1bmm8QTxmOxJhQx6VnflGjxkFA6atqN8x3ZjUxjgY5X/exec';
 const LKEY='sdgtill-own1-league',LKOLD='sdgtill-own1-none';let LK={},busy=false,timer=0,waitS=0;
 const old9=()=>{const o=JSON.parse(localStorage.getItem(LKOLD))||{};return {url:o.url,old:o.key}};
-const lkLoad=()=>{try{LK=JSON.parse(localStorage.getItem(LKEY))||old9()}catch(e){LK={}}if(LK.day!==day(Date.now())){LK.day=day(Date.now());LK.sent={};LK.no={};LK.list=LK.n=LK.look=LK.soon=null;LK.tries={}}};
+const lkLoad=()=>{try{LK=JSON.parse(localStorage.getItem(LKEY))||old9()}catch(e){LK={}}if(LK.day!==day(Date.now())){LK.day=day(Date.now());LK.sent={};LK.no={};LK.list=LK.n=LK.look=LK.soon=null;LK.tries={};LK.skip={};LK.hold=false;LK.lostAt=0}};
 const lkSave=()=>{try{localStorage.setItem(LKEY,JSON.stringify(LK))}catch(e){}};
 const lgName=c=>D.set['lg:'+c.id]||c.name;
 /* What the league sheet should know now: everyone with a fee tonight. */
@@ -777,18 +777,22 @@ const wanted=()=>new Map(players().map(p=>[p.c.id,{name:lgName(p.c),paid:p.paid,
 const sig=w=>JSON.stringify([w.name,w.paid,w.sure]);
 function nextJob(){const W=wanted();
  for(const [id,s] of Object.entries(LK.sent)){const w=W.get(id);if((!w||w.name!==s.want)&&LK.no[id]?.sig!=='gone')return {id,do:'gone',name:s.name}}
- for(const p of inOrder(players())){const id=p.c.id,w=W.get(id),s=LK.sent[id];if(s&&s.want!==w.name)continue;if((!s||s.paid!==w.paid)&&LK.no[id]?.sig!==sig(w))return {id,do:'here',...w}}
+ for(const p of inOrder(players())){const id=p.c.id,w=W.get(id),s=LK.sent[id];if(LK.skip?.[id])continue;if(s&&s.want!==w.name)continue;if((!s||s.paid!==w.paid)&&LK.no[id]?.sig!==sig(w))return {id,do:'here',...w}}
  return null}
-const waiting=()=>{const W=wanted();return [...W].filter(([id,w])=>LK.sent[id]?.paid!==w.paid||LK.sent[id].want!==w.name).length};
-const problems=()=>Object.entries(LK.no||{}).filter(([id,n])=>who(id)&&(n.sig==='gone'?LK.sent[id]&&wanted().get(id)?.name!==LK.sent[id].want:wanted().has(id)&&n.sig===sig(wanted().get(id))));
-async function ask(q){if(!AU.token)return {ok:false,off:true,error:'You logged in without internet. Log out and log in again with internet.'};const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
+const waiting=()=>{const W=wanted();return [...W].filter(([id,w])=>!LK.skip?.[id]&&(LK.sent[id]?.paid!==w.paid||LK.sent[id].want!==w.name)).length};
+const problems=()=>Object.entries(LK.no||{}).filter(([id,n])=>who(id)&&!LK.skip?.[id]&&(n.sig==='gone'?LK.sent[id]&&wanted().get(id)?.name!==LK.sent[id].want:wanted().has(id)&&n.sig===sig(wanted().get(id))));
+/* How long there was no contact. After 20 minutes the league may have been run without the till, so names that wait are not sent before someone says so. */
+const LONG=12e5;
+function gapSee(r){if(r.off){if(LK.on&&!LK.lostAt){LK.lostAt=Date.now();lkSave()}}else if(r.ok&&(LK.lostAt||LK.lost)){if(LK.lostAt&&Date.now()-LK.lostAt>LONG&&nextJob())LK.hold=true;LK.lostAt=0;LK.lost=false;waitS=0;lkSave()}return r}
+async function ask(q){return gapSee(await ask_(q))}
+async function ask_(q){if(!AU.token)return {ok:false,off:true,error:'You logged in without internet. Log out and log in again with internet.'};const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
  try{const r=await fetch(LEAGUE,{method:'POST',body:JSON.stringify({app:'sdgtill',token:AU.token,...q}),signal:c.signal,credentials:'omit'});return JSON.parse(await r.text())}
  catch(e){return {ok:false,off:true,error:e instanceof SyntaxError?'The address answers, but not as the till link.':'No answer from the league sheet.'}}finally{clearTimeout(t)}}
 /* Sends what is waiting. Nothing to send = no traffic at all. */
 /* The league chosen here is the tab in the league sheet. Asked once a night before any name is sent; if the sheet answers with another tab, nothing is sent. */
 const tabName=()=>LEAGUES.some(l=>l.n===nightName())?nightName():'';
 const okTag=()=>LK.day+'|'+tabName();
-async function sync(){clearTimeout(timer);if(LK.stopT&&LK.stopT!==AU.token){LK.stop='';LK.stopT='';lkSave()}if(busy||!LK.on||LK.stop||saveError)return;lkLoad();let j=nextJob();if(!j){paint();if(sentN()&&S.front==='d'&&!document.hidden&&inNow())timer=setTimeout(countThem,LK.n==null?1500:60000);return}if(tabName()&&LK.okN!==okTag())j={id:'hello',do:'hello'};j.night=tabName();
+async function sync(){clearTimeout(timer);if(LK.stopT&&LK.stopT!==AU.token){LK.stop='';LK.stopT='';lkSave()}if(busy||!LK.on||LK.stop||saveError)return;lkLoad();if(LK.hold){paint();return}let j=nextJob();if(j&&LK.lostAt&&Date.now()-LK.lostAt>LONG)j={id:'hello',do:'hello'};if(!j){paint();if(sentN()&&S.front==='d'&&!document.hidden&&inNow())timer=setTimeout(countThem,LK.n==null?1500:60000);return}if(tabName()&&LK.okN!==okTag())j={id:'hello',do:'hello'};j.night=tabName();
  busy=true;paint();const {id,...q}=j,url=LK.url,r=await ask(q);busy=false;lkLoad();if(!LK.on||LK.url!==url)return;
  if(q.do==='hello'&&!r.ok&&!r.stop)r.off=true;
  if(r.ok){waitS=0;LK.lost=false;LK.night=r.night;lkLook(r);delete LK.no[id];LK.n=null;if(LK.tries)delete LK.tries[id];
@@ -807,26 +811,26 @@ async function sync(){clearTimeout(timer);if(LK.stopT&&LK.stopT!==AU.token){LK.s
 function lkLook(r){if(r.locked===undefined)return;const was=closed();LK.knows=true;LK.look={t:Date.now(),night:r.night,locked:r.locked,closed:r.closed};if(was!==closed()&&inNow()&&S.front==='d'&&!S.view&&!S.cur)setTimeout(drawCalm,0)}
 const closed=()=>!!(LK.on&&!LK.stop&&LK.look?.closed&&LK.look.night===tabName());
 const CLOSED='The first score is in. Nobody new can join the league now.';
-/* Before a new player pays: no lock = no score yet, so take the fee at once. After the lock the sheet is asked first. No answer in 8 seconds = go on as usual; the script says no later if it was too late, and the till asks for the fee to be given back. */
+/* Before a new player pays: no lock = no score yet, so take the fee at once. After the lock the sheet is asked first. No answer in 4 seconds (then the next ones do not wait at all) = go on as usual; the script says no later if it was too late, and the till asks for the fee to be given back. */
 let lateAsk=false;
 function late(name,id,go){const L=LK.look;if(!LK.on||LK.stop||!LK.knows||!tabName()||id&&LK.sent[id])return go();
  const fresh=L&&L.night===tabName()&&Date.now()-L.t<9e4;if(fresh&&!L.locked||LK.lost&&!closed())return go();
  if(lateAsk){S.msg='One moment. The till is asking the league sheet.';return}
  lateAsk=true;S.msg='Asking the league sheet if '+name+' can still join…';const night=tabName();
- Promise.race([ask({do:'hello',night}),new Promise(r=>setTimeout(r,8000,{ok:false}))]).then(r=>{lateAsk=false;if(r.ok&&LK.on){lkLook(r);lkSave()}
+ Promise.race([ask({do:'hello',night}),new Promise(r=>setTimeout(r,4000,{ok:false}))]).then(r=>{lateAsk=false;if(r.ok&&LK.on){lkLook(r);lkSave()}else if(LK.on&&!r.ok&&!r.out&&!r.stop){LK.lost=true;lkSave()}
   if(!inNow())return;const here=S.front==='d'&&!S.view&&!S.cur&&S.lv!=='end'&&tabName()===night;
   run(()=>{if(r.ok?r.closed:closed())S.msg=name+' was not added. '+CLOSED+' No fee is taken.';else if(!here)S.msg=name+' is not added yet. Tap the name again on League night.';else go()})})}
 /* Fees taken for someone the league said no to. */
-const lateFees=()=>{const F=problems().filter(([id,n])=>n.late);return F.map(([id])=>{const p=players().find(x=>x.c.id===id);return `<div class="ask" role="status"><b>${esc(p.c.name)} is not in the league.</b><p>${CLOSED}</p>${b('leave',id,p.paid?'Give back '+baht(p.l.price):'Take the fee away','go')}</div>`}).join('')};
+const lateFees=()=>{const F=problems().filter(([id,n])=>n.late);return F.map(([id])=>{const p=players().find(x=>x.c.id===id);return `<div class="ask" role="status"><b>${esc(p.c.name)} is not in the league.</b><p>${CLOSED}</p>${b('leave',id,p.paid?'Give back '+baht(p.l.price):'Take the fee away','go')}${b('lkskip',id,'Already in the league')}</div>`}).join('')};
 /* Answers from the league script that will not change by trying again. */
 const SURE_NO=/🔒|cards are already|from the app|can't be used|is full|Unknown/;
-const sentN=()=>new Set(Object.values(LK.sent||{}).map(s=>s.name.toLowerCase())).size,missing=()=>LK.on&&!LK.stop&&!LK.lost&&LK.n!=null&&LK.n<sentN();
+const sentN=()=>new Set(Object.values(LK.sent||{}).map(s=>s.name.toLowerCase())).size,missing=()=>LK.on&&!LK.stop&&!LK.lost&&!LK.list&&LK.n!=null&&LK.n<sentN();
 /* How many names does the league sheet have now? Only a number comes back. */
 async function countThem(){if(busy||!LK.on||LK.stop||!tabName())return;busy=true;const url=LK.url,night=tabName(),r=await ask({do:'hello',night});busy=false;lkLoad();if(!LK.on||LK.url!==url)return;
  if(r.ok)lkLook(r);if(r.ok&&r.night===night&&typeof r.players==='number'&&!nextJob()){LK.n=r.players;lkSave()}paint();if(LK.n==null){clearTimeout(timer);timer=setTimeout(sync,nextJob()?50:20000)}else sync()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 /* Only small marks are changed here. The list never moves under a finger, and typed text stays. */
-const lkText=()=>!LK.on?['TV off','','League sheet: off']:LK.stop?['TV ⚠','hi','League sheet: stopped']:missing()?['TV ⚠ '+(sentN()-LK.n),'hi','League sheet: only '+LK.n+' of '+sentN()+' names are there']:problems().length?['TV ⚠ '+problems().length,'hi','League sheet: '+problems().length+' to check']:LK.lost?['TV … '+waiting(),'hi','League sheet: no contact, '+waiting()+' waiting']:waiting()||busy?['TV … '+Math.max(1,waiting()),'','League sheet: sending']:['TV ✓','','League sheet: all sent'];
+const lkText=()=>!LK.on?['TV off','','League sheet: off']:LK.stop?['TV ⚠','hi','League sheet: stopped']:LK.hold?['TV ?','hi','League sheet: names are waiting for your answer']:missing()?['TV ⚠ '+(sentN()-LK.n),'hi','League sheet: only '+LK.n+' of '+sentN()+' names are there']:problems().length?['TV ⚠ '+problems().length,'hi','League sheet: '+problems().length+' to check']:LK.lost?['TV … '+waiting(),'hi','League sheet: no contact, '+waiting()+' waiting']:waiting()||busy?['TV … '+Math.max(1,waiting()),'','League sheet: sending']:['TV ✓','','League sheet: all sent'];
 const onTv=id=>LK.on&&LK.sent[id]&&wanted().get(id)?.name===LK.sent[id].want;
 function paint(){const l=$('lk');if(l){const [t,c,a]=lkText();l.textContent=t;l.className='lk '+c;l.setAttribute('aria-label',a);l.title=a}document.querySelectorAll('[data-tv]').forEach(e=>{e.textContent=onTv(e.dataset.tv)?'✓':''});
  if(S.view==='link'&&!['INPUT'].includes(document.activeElement?.tagName))draw()}
@@ -843,9 +847,12 @@ Object.assign(A,{
  link(){S.view='link'},
  lkon(){S.lkBusy=true;ask({do:'hello',night:tabName()}).then(r=>{run(()=>{S.lkBusy=false;
    if(!r.ok){S.msg=r.error==='Wrong code.'?'The league copy has the old script. Paste the new TillLink first.':r.error+(r.off&&AU.token?' Check the internet, and that a new version is deployed.':'');return}
-   lkLoad();Object.assign(LK,{url:LEAGUE,on:true,stop:'',lost:false,file:r.file,night:r.night,sent:{},no:{},tries:{},n:null,list:null,look:null,soon:null});lkLook(r);lkSave();S.msg='Connected to '+r.file+', '+r.night+'.'})})},
+   lkLoad();Object.assign(LK,{url:LEAGUE,on:true,stop:'',lost:false,file:r.file,night:r.night,sent:{},no:{},tries:{},n:null,list:null,look:null,soon:null,skip:{},hold:false,lostAt:0});lkLook(r);lkSave();S.msg='Connected to '+r.file+', '+r.night+'.'})})},
  lkoff(){LK={day:LK.day,url:LK.url,sent:{},no:{}};lkSave();S.msg='The link is off. Names already on the league list stay there.'},
- lkall(){const W=wanted();for(const id of Object.keys(LK.sent))if(W.has(id))delete LK.sent[id];LK.no={};LK.tries={};LK.n=null;LK.lost=false;waitS=0;lkSave();S.msg='Sending all names again.'},
+ holdno(){const W=wanted();LK.skip={...LK.skip};for(const [id,w] of W)if(LK.sent[id]?.paid!==w.paid||LK.sent[id].want!==w.name)LK.skip[id]=1;for(const id of Object.keys(LK.sent))if(!W.has(id))delete LK.sent[id];LK.hold=LK.lost=false;waitS=0;lkSave();S.msg='The names stay in the till only. New players are sent as usual.'},
+ holdyes(){LK.hold=LK.lost=false;waitS=0;lkSave();S.msg='Sending the names to the league.'},
+ lkskip(id){LK.skip={...LK.skip,[id]:1};delete LK.no[id];lkSave();S.msg=who(id).name+' stays in the league. Nothing is given back.'},
+ lkall(){const W=wanted();LK.skip={};LK.hold=false;for(const id of Object.keys(LK.sent))if(W.has(id))delete LK.sent[id];LK.no={};LK.tries={};LK.n=null;LK.lost=false;waitS=0;lkSave();S.msg='Sending all names again.'},
  lkagain(v){if(v){delete LK.no[v];if(LK.tries)delete LK.tries[v]}LK.stop='';LK.lost=false;waitS=0;lkSave()},
  lgis(v){const i=v.indexOf('|'),id=v.slice(0,i);save('lg','setting',{key:'lg:'+id,value:v.slice(i+1),seed:true});S.msg=who(id).name+' is '+v.slice(i+1)+' in the league list.'},
  hu(){const r=toPay()>0;A.front('d');if(r)S.lv='end'},
@@ -1039,6 +1046,7 @@ async function fetchList(quiet){if(S.plBusy){if(!quiet)plTap=true;return}S.plBus
  const text=!r.ok?r.error+' You can type the winners by hand.':!r.ready&&soon()?'Not ready yet. Result is coming soon.':!r.ready?'No results yet for '+r.night+'. Tap the results button in the league first.':r.rows.length?'The payout list is here.':'The results are ready, but nobody wins money.';
  if(quiet){if(r.ok&&r.ready){if(S.front==='d'&&!S.view&&!S.cur&&!S.ask)S.msg=toPay()?'🏆 The results are here.'+(S.lv==='end'?'':' Tap Pay the winners.'):text;drawCalm()}return}
  const typed=$('pn')&&($('pn').value||$('pa').value)?[$('pn').value,$('pa').value]:null;run(()=>{S.msg=text});if(typed&&$('pn')){$('pn').value=typed[0];$('pa').value=typed[1]}}
+const holdBox=()=>{const n=waiting();return LK.on&&LK.hold&&!LK.stop?`<div class="ask" role="alert"><b>The league sheet has been away for a while.</b><p style="margin:4px 0 8px">${n===1?'1 name is':n+' names are'} not sent from this till. Did you run the league without the till?</p><div class="row">${b('holdno','','Yes, do not send','go')}${b('holdyes','','No, send now')}</div></div>`:''};
 const soon=()=>!!(LK.on&&!LK.stop&&!LK.list&&LK.soon&&LK.soon===tabName()),soonBox=()=>soon()?'<div class="ask" role="status"><b>🏁 Everyone has finished. Result is coming soon.</b></div>':'';
 const autoList=()=>{if(LK.on&&!LK.stop&&!LK.list&&!document.hidden&&inNow()&&tabName()&&players().length)fetchList(true)};
 /* How many winners still wait for their money. */
@@ -1160,7 +1168,7 @@ function leagueNight(){return S.lv==='end'?`<div class="row" style="margin-botto
 function nightList(P){const shut=closed(),K=night(),in_=new Set(P.map(p=>p.c.id)),old=oldTabs(),n=id=>D.lines.filter(l=>l.cust===id&&today(when(l))&&!isFee(l)&&VAR[l.item]?.p.stamps).reduce((t,l)=>t+l.qty,0);
  const tile=(c,p)=>{const t=sum(part(c.id,'bar'));return b('tap',c.id,`<b>${esc(c.name)}</b>${n(c.id)?`<span class="n" title="Drinks tonight">${n(c.id)}</span>`:''}${p?`<span class="tv" title="On the league list" data-tv="${c.id}">${onTv(c.id)?'✓':''}</span>`:''}<small>${c.bal?`<span class="${low(c)?'warn':''}">${left(c.bal)}</span>`:'<span class="warn">No card</span>'}</small>${p&&!p.paid?'<small class="warn">Fee not paid</small>':t?`<small>Tab ${baht(t)}${tabAge(c.id)?', <span class="warn">old</span>':''}</small>`:''}`,S.got.includes(c.id)?'got':'',`aria-pressed="${S.sel.includes(c.id)}"`)};
  const away=[...D.people.values()].filter(p=>p.id!=='w'&&shown(p)&&!p.tourist&&p.member!=='off'&&!in_.has(p.id)&&(!shut||LK.sent[p.id])).sort(byVisit(persons())),wait=P.filter(p=>!p.paid).length,far=awayFrom();
- return `<div class="row nh"><h2 style="font-size:21px">${nightName()}: ${P.length} here</h2>${wait?`<span class="warn">${wait} not paid the fee</span>`:''}<span class="sp"></span>${old.length?b('lv','end',old.length+' old tab'+(old.length>1?'s':''),'hi'):''}${P.length?b('arrival','',D.set.arrival?'By arrival':'A to Z','',`aria-label="Change order. Now: ${D.set.arrival?'the order they came':'A to Z'}"`):''}${b('multi','',S.multi?'Cancel':'Same drink for several','',P.length?'':'disabled')}${toPay()?b('lv','end','🏆 Pay the winners','hi'):b('lv','end','Payout and tabs')}</div>${soonBox()}${lateFees()}${askCard(in_)}
+ return `<div class="row nh"><h2 style="font-size:21px">${nightName()}: ${P.length} here</h2>${wait?`<span class="warn">${wait} not paid the fee</span>`:''}<span class="sp"></span>${old.length?b('lv','end',old.length+' old tab'+(old.length>1?'s':''),'hi'):''}${P.length?b('arrival','',D.set.arrival?'By arrival':'A to Z','',`aria-label="Change order. Now: ${D.set.arrival?'the order they came':'A to Z'}"`):''}${b('multi','',S.multi?'Cancel':'Same drink for several','',P.length?'':'disabled')}${toPay()?b('lv','end','🏆 Pay the winners','hi'):b('lv','end','Payout and tabs')}</div>${holdBox()}${soonBox()}${lateFees()}${askCard(in_)}
  ${S.multi?`<p style="margin:8px 0 0">${S.sel.length?'<b>'+S.sel.length+' chosen.</b> Now tap the drink<span class="wd"> below</span>.':'<b>Tap all the names</b>, then the drink below.'}</p>`:''}
  ${P.length?`<div class="grid here">${P.map(p=>tile(p.c,p)).join('')}</div>`:''}
  ${S.multi?`${PV?`<div class="tick wtb"><div class="lines">${waitRows(PV)}</div>${doneBtn(PV,'wide')}</div>`:''}<div id="sell" class="${S.sel.length?'':'dim'}">${sell({id:'x',bal:0})}</div><div class="phbar">${PV?`<div class="wtx"><b>Not saved yet</b><small>${esc(waitText())}</small></div>`+doneBtn(PV):b('tosell','',S.sel.length?S.sel.length+' chosen. Now the drink ↓':'Tap the names first','go',S.sel.length?'':'disabled')}</div>`:`<div class="row" style="border-top:1px solid var(--line);padding-top:10px"><b>${shut?CLOSED:'Not here yet. Tap the name when the fee is paid in cash.'}</b></div>
@@ -1224,8 +1232,9 @@ function list(){const by=seesAll()&&S.kind!=='check'?S.by:null,byId=D.byId,nameO
    +(off||alone?'':b('fixit',e.id,'Fix it now','go wide'))
    +(alone?'':f?b('checked',e.id,'Checked, take away the mark','go wide'):`<div class="tick" style="margin:8px 0 18px"><b>${off?'Something wrong?':'No time now? Mark it for later'}</b><input id="fn" aria-label="Note" placeholder="Note, if you want" autocomplete="off" style="width:100%;margin:8px 0"><div class="row">${['Wrong item','Wrong amount','Wrong person','Other'].map(x=>b('flag',x,x)).join('')}</div></div>`):'')}).join('');
  const tab=(v,t)=>b('kind',v,t,S.kind===v?'hi':'',`aria-pressed="${S.kind===v}"`),who_=chk||!seesAll()?[]:[...new Set([...every.filter(x=>day(when(x.e))===days[i][0]).flatMap(x=>soldOn(x.e)),...(by?[by]:[])])].sort((x,y)=>x.localeCompare(y));
+ const nOf=u=>{const on=e=>day(when(e))===days[i][0]&&!D.dead.has(e.id),P=pays0.filter(x=>on(x.e)&&(!u||soldOn(x.e).includes(u))),C=cards0.filter(x=>on(x.e)&&(!u||x.e.u===u)),has=new Set(P.map(x=>x.e.cust));return S.kind==='card'?C.length:P.length+new Set(C.filter(x=>!has.has(x.e.cust)).map(x=>x.e.cust)).size},N=nOf('');
  return `<div class="row"><h2>${seesAll()?'Receipts':'Your receipts'}</h2><span class="sp"></span>${b('list','','Back')}</div>
- <div class="row" style="margin:12px 0">${tab('pay','Receipts')}${tab('card','Beer card drinks')}${tab('check','⚑ To check ('+marks()+')')}${chk?'':`<span class="sp"></span>${b('goday',days[i-1]?.[0]||'','◀','',(i?'':'disabled ')+'aria-label="Earlier day"')}<b>${nice(days[i][1])}</b>${b('goday',days[i+1]?.[0]||'','▶','',(i<days.length-1?'':'disabled ')+'aria-label="Later day"')}`}</div>${who_.length>1||by?`<div class="row" style="margin:0 0 12px"><b>Sold by</b>${['',...who_].map(u=>b('by',u,esc(u||'Everyone'),(by||'')===u?'hi':'',`aria-pressed="${(by||'')===u}"`)).join('')}</div>`:''}${rows||`<p>${chk?'Nothing to check.':by?esc(by)+' sold nothing on this day.':'Nothing on this day.'}</p>`}`}
+ <div class="row" style="margin:12px 0">${tab('pay','Receipts')}${tab('card','Beer card drinks')}${tab('check','⚑ To check ('+marks()+')')}${chk?'':`<span class="sp"></span>${b('goday',days[i-1]?.[0]||'','◀','',(i?'':'disabled ')+'aria-label="Earlier day"')}<b>${nice(days[i][1])}</b>${b('goday',days[i+1]?.[0]||'','▶','',(i<days.length-1?'':'disabled ')+'aria-label="Later day"')}`}</div>${who_.length>1||by?`<div class="row" style="margin:0 0 12px"><b>Sold by</b>${['',...who_].map(u=>b('by',u,esc(u||'Everyone')+` <b>${nOf(u)}</b>`,(by||'')===u?'hi':'',`aria-pressed="${(by||'')===u}"`)).join('')}</div>`:!chk&&N?`<p style="margin:0 0 12px"><b>${N}</b> ${S.kind==='card'?(N===1?'line':'lines'):N===1?'receipt':'receipts'}</p>`:''}${rows||`<p>${chk?'Nothing to check.':by?esc(by)+' sold nothing on this day.':'Nothing on this day.'}</p>`}`}
 function cash(){const m=S.cm||'out',tab=(v,t)=>b('mode',v,t,m===v?'hi':'',`aria-pressed="${m===v}"`);let body;
  if(m==='league')body=payout();
  else if(m==='count'){const L=D.live.filter(e=>e.type==='count').slice(-10).reverse();
@@ -1369,7 +1378,7 @@ function drawAll(){headsUp();if(S.view==='cash'&&!seesAll())S.view='';PV=S.w.len
  fillIn($('tools'),b('undo','','Undo','',lastAct()||S.w.length?'':'disabled')+b('day','','Today','',`aria-pressed="${S.view==='day'}"`)+b('list','','Receipts'+(marks()?' ⚑ '+marks():''),'',`aria-pressed="${S.view==='list'}"`)+b('shop','','Stock'+(lows().length?' ⚠ '+lows().length:''),'',`aria-pressed="${S.view==='shop'}"`)+(seesAll()?b('cash','','Cash','',`aria-pressed="${S.view==='cash'}"`):'')+b('cust','','Customer screen','',`aria-pressed="${S.custOn}"`));
  $('me').textContent=AU.name||'';syLook();fillIn($('fronts'),Object.keys(F).map(k=>b('front',k,F[k]+(k==='d'&&toPay()?' 🏆':''),'',`aria-pressed="${S.front===k}"`)).join('')+(S.front==='d'?lkBtn():''));
  const tabs=[...D.people.values()].filter(p=>p.id!=='w'&&isTab(p.id)).sort((x,y)=>tabStart(x.id)-tabStart(y.id));
- const fresh_=fillIn($('till'),(saveError?`<div class="msg bad" role="alert">${esc(saveError)}</div>`:'')+(S.show||S.view||!tabs.length||S.front==='d'||S.front!=='c'&&S.cur&&S.cur!=='w'?'':`<div class="row tabs"><span>Open tabs</span>${tabs.map(p=>b('open',p.id,esc(p.name)+' '+tabSum(p.id)+(tabAge(p.id)?`<small class="warn">${tabAge(p.id)}</small>`:''),'',`aria-pressed="${p.id===S.cur}"`)).join('')}</div>`)+(S.ask?.sure?`<div class="msg sure" role="alert">${b('sureyes','',esc(S.ask.text)+'<small>Tap here to confirm. It is not saved yet.</small>')}${b('sureno','','Cancel')}</div>`:S.ask?`<div class="msg" role="alert">${esc(S.ask.text)}<div class="row" style="margin-top:10px">${b('cardyes','','Yes, add the card','go')}${b('cardno','','No')}</div></div>`:'')+(S.me?`<div class="msg"><b>${esc(AU.name)}</b> is logged in until 04:00.<p style="margin:6px 0 0">${cardState()}</p><div class="row" style="margin-top:10px">${b('logout','','Log out','go')}${b('stay','','Stay')}</div></div>`:'')+(S.like?likeBox():'')+(S.msg?`<div class="msg" role="status">${esc(S.msg)}</div>`:'')
+ const fresh_=fillIn($('till'),(saveError?`<div class="msg bad" role="alert">${esc(saveError)}</div>`:'')+netBox()+(S.show||S.view||!tabs.length||S.front==='d'||S.front!=='c'&&S.cur&&S.cur!=='w'?'':`<div class="row tabs"><span>Open tabs</span>${tabs.map(p=>b('open',p.id,esc(p.name)+' '+tabSum(p.id)+(tabAge(p.id)?`<small class="warn">${tabAge(p.id)}</small>`:''),'',`aria-pressed="${p.id===S.cur}"`)).join('')}</div>`)+(S.ask?.sure?`<div class="msg sure" role="alert">${b('sureyes','',esc(S.ask.text)+'<small>Tap here to confirm. It is not saved yet.</small>')}${b('sureno','','Cancel')}</div>`:S.ask?`<div class="msg" role="alert">${esc(S.ask.text)}<div class="row" style="margin-top:10px">${b('cardyes','','Yes, add the card','go')}${b('cardno','','No')}</div></div>`:'')+(S.me?`<div class="msg"><b>${esc(AU.name)}</b> is logged in until 04:00.<p style="margin:6px 0 0">${cardState()}</p><div class="row" style="margin-top:10px">${b('logout','','Log out','go')}${b('stay','','Stay')}</div></div>`:'')+(S.like?likeBox():'')+(S.msg?`<div class="msg" role="status">${esc(S.msg)}</div>`:'')
   +(S.show?`<button type="button" class="cup" data-a="shown">${cardUp()}</button>`:S.view==='link'?linkPage():S.view==='receipt'?receipt():S.view==='pay1'?pay1():S.view==='fix'?fix():S.view==='list'?list():S.view==='shop'?shop():S.view==='cash'?cash():S.view==='day'?report():S.view==='people'?people():c?order(c):S.front==='d'?leagueNight():S.front==='b'?board():people()));
  $('main').className=S.custOn?'two':'';$('cust').hidden=!S.custOn;cust();phone();if(!fresh_)return;fit();if(S.fr)frPaint();if(!PHONE.matches)document.querySelector('.sure')?.scrollIntoView({block:'center'});
  {const k=document.querySelector('.cats [aria-pressed=true]');if(k)k.parentElement.scrollLeft=k.offsetLeft-k.parentElement.offsetLeft-60}
@@ -1411,13 +1420,29 @@ function loginDraw(){const el=$('login'),names=Object.keys(AU.off||{}).sort();if
  <div class="kp">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-l="n" data-v="${n}">${n}</button>`).join('')}<button type="button" data-l="clear" style="font-size:17px">Clear</button><button type="button" data-l="n" data-v="0">0</button><button type="button" data-l="del" aria-label="Take away the last number">⌫</button></div>
  <button type="button" class="go wide big" data-l="go" ${L1.busy||L1.pin.length<4?'disabled':''}>${L1.busy?'Checking…':'Log in'}</button></form>`)}
 function gate(msg){const lock=!inNow();if(lock&&!document.body.classList.contains('lock')){S=fresh();draw();scrollTo(0,0)}if(!lock&&document.body.classList.contains('lock')){keepV=null;vNew=Date.now()}document.body.classList.toggle('lock',lock);if(lock){if(msg)L1.msg=msg;loginDraw()}}
-function letIn(name,until,more){Object.assign(AU,{name,until,...more});auSave();L1={name:'',pin:'',msg:'',busy:false,other:false};try{derive();names();crew();cardPeople()}catch(e){}S=fresh();waitBack();document.body.classList.remove('lock');draw();scrollTo(0,0);cardSoon()}
+function letIn(name,until,more){netBack=false;Object.assign(AU,{name,until,...more});auSave();L1={name:'',pin:'',msg:'',busy:false,other:false};try{derive();names();crew();cardPeople()}catch(e){}S=fresh();waitBack();document.body.classList.remove('lock');draw();scrollTo(0,0);cardSoon()}
 function logOut(){if(AU.token&&server())srv({do:'logout',token:AU.token});Object.assign(AU,{name:'',token:'',until:0});auSave();gate()}
+/* What a login from the internet gives, together with a new scrambled copy of the PIN. */
+async function passOf(r,pin){keepMem(r);const salt=hex(16),off={...(AU.off||{})};try{off[r.name]={salt,hash:await scramble(pin,salt)}}catch(e){off[r.name]={}}
+ /* Someone who is no longer in the tab cannot open the till without internet either. */
+ Object.keys(off).forEach(n=>{if(!r.staff.some(p=>p.name===n))delete off[n]});checked=Date.now();return {token:r.token,staff:r.staff,...(r.people?.length?{people:r.people}:{}),off,offn:0,offw:0}}
+/* The answer came after the person was let in. The screen stays as it is. */
+async function lateIn(r,name,pin){const same=()=>inNow()&&AU.name===name&&!AU.token;if(!same()||r.off||r.busy||r.wait)return;
+ if(!r.ok){const off={...(AU.off||{})};delete off[name];Object.assign(AU,{name:'',until:0,off});auSave();gate('Log in again. The PIN is changed.');return}
+ const more=await passOf(r,pin);if(!same())return;Object.assign(AU,{until:Date.now()+r.left,...more});netBack=false;auSave();try{derive();names();crew();cardPeople()}catch(e){}drawCalm();cardSoon()}
+/* Logged in without internet = no pass, so nothing is sent. When the internet is back the person is asked for the PIN once. */
+let netBack=false,netAsk=false;
+async function netLook(){if(netAsk||netBack||!inNow()||AU.token||!server()||document.hidden)return;netAsk=true;const r=await srv({do:'check',token:'none'});netAsk=false;if(r.off||r.busy||!inNow()||AU.token)return;netBack=true;drawCalm()}
+const netBox=()=>netBack&&!AU.token&&inNow()?`<div class="ask" role="alert"><b>The internet is back.</b><p style="margin:4px 0 8px">Type your PIN once, so that everything is sent to the sheet.</p>${b('repin','','Type my PIN','go')}</div>`:'';
+A.repin=()=>{const n=AU.name;logOut();L1.name=n;L1.other=false;loginDraw()};
 async function logIn(){const name=L1.name.trim(),pin=L1.pin;if(L1.busy)return;if(!name){L1.msg='Type your name too.';loginDraw();return}
- AU.dev=AU.dev||hex(16);L1.busy=true;L1.msg='';loginDraw();const r=await srv({do:'login',name,pin,dev:AU.dev});L1.busy=false;L1.pin='';
- if(r.ok){keepMem(r);const salt=hex(16),off={...(AU.off||{})};try{off[r.name]={salt,hash:await scramble(pin,salt)}}catch(e){off[r.name]={}}
-  /* Someone who is no longer in the tab cannot open the till without internet either. */
-  Object.keys(off).forEach(n=>{if(!r.staff.some(p=>p.name===n))delete off[n]});checked=Date.now();letIn(r.name,Date.now()+r.left,{token:r.token,staff:r.staff,...(r.people?.length?{people:r.people}:{}),off,offn:0,offw:0});return}
+ AU.dev=AU.dev||hex(16);L1.busy=true;L1.msg='';loginDraw();const net=srv({do:'login',name,pin,dev:AU.dev}),here=Object.entries(AU.off||{}).find(([n,o])=>n.toLowerCase()===name.toLowerCase()&&o.hash);
+ /* Weak wifi: someone who has logged in here before is let in after 5 seconds with the scrambled copy. The answer from the internet is used when it comes. */
+ let r=here?await Promise.race([net,new Promise(x=>setTimeout(x,5000,null))]):await net;
+ if(!r){let h='';if(!(AU.offw>Date.now()))try{h=await scramble(pin,here[1].salt)}catch(e){}
+  if(h&&h===here[1].hash){letIn(here[0],night4(Date.now()),{token:'',offn:0,offw:0});net.then(x=>lateIn(x,here[0],pin));return}r=await net}
+ L1.busy=false;L1.pin='';
+ if(r.ok){letIn(r.name,Date.now()+r.left,await passOf(r,pin));return}
  if(r.off||r.busy){const o=Object.entries(AU.off||{}).find(([n])=>n.toLowerCase()===name.toLowerCase());
   if(AU.offw>Date.now())L1.msg='Too many wrong tries. Wait '+mins(AU.offw-Date.now())+'.';
   else if(!r.off||!o||!o[1].hash)L1.msg=r.busy?r.error||'Try again.':'No internet. The first login on a device needs internet.';
@@ -1473,7 +1498,7 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='fd953d9551dc',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
+const BUILD='a6e830a8547f',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
 function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:untold();sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
  el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syGet?'Getting it…':syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
@@ -1515,7 +1540,7 @@ function loginStart(){const act=(k,v)=>{const f=$('lname');if(f)L1.name=f.value;
  document.addEventListener('keydown',e=>{if(!document.body.classList.contains('lock')||e.ctrlKey||e.metaKey)return;const typing=['lname','lsrv'].includes(e.target.id);
   if(e.key==='Enter'){e.preventDefault();if(server()){if(L1.pin.length>3)act('go');else if(typing)e.target.blur()}else act('server')}else if(!typing&&/^\d$/.test(e.key))act('n',e.key);else if(!typing&&e.key==='Backspace')act('del')});
  addEventListener('storage',e=>{if(e.key===AKEY){try{AU=JSON.parse(e.newValue)||{}}catch(x){}gate()}});
- gate();syBack();if(waitBack())draw();stillIn();setInterval(()=>{stillIn();tellTab();cardSync()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){stillIn();cardSoon(300)}});addEventListener('online',()=>cardSoon(1500));cardSoon(500);
+ gate();syBack();if(waitBack())draw();stillIn();setInterval(()=>{stillIn();tellTab();cardSync();netLook()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){stillIn();cardSoon(300);netLook()}});addEventListener('online',()=>{cardSoon(1500);setTimeout(netLook,1500)});cardSoon(500);
  for(const [n,v] of [['pointerdown',true],['pointerup',false],['pointercancel',false]])document.addEventListener(n,()=>{finger=v;if(v&&inNow())vNew=0},true);
  navigator.storage?.persist?.();if(isSecureContext&&location.protocol.startsWith('http'))navigator.serviceWorker?.register('sw.js').catch(()=>{})}
 
