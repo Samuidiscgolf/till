@@ -649,7 +649,7 @@ const A={
  lgstart(){const x=LEAGUES.find(l=>l.id===chosen());if(!x)return;const on=started(),N=fees().length;
   if(on&&N&&x.kind!==night()){S.msg='Not changed. The fee is not the same, and '+N+(N===1?' player is':' players are')+' already on the list. Tap the player, then Not playing, and change after that.';return}
   if(on&&LK.on&&tonight()?.id!==x.id&&(N||Object.keys(LK.sent).length)){S.msg='Not changed. The names are already on the league list for '+nightName()+'. Take them off first with Not playing.';return}
-  if(LK.on){LK.list=LK.look=null;if(LK.stopN){LK.stop='';LK.stopN=false}lkSave()}
+  if(LK.on){LK.list=LK.look=LK.soon=null;if(LK.stopN){LK.stop='';LK.stopN=false}lkSave()}
   if(tonight()?.id!==x.id)save(uid(),'setting',{key:'night',value:{day:day(Date.now()),kind:x.kind,id:x.id}});S.lgOn=false;S.lg='';S.msg='✓ '+x.n+(on?' it is.':' is started.')+' Tap the names as they pay.'},
  join(v){late(who(v).name,v,()=>{if(!fees().some(l=>l.cust===v))arrived(v,arrive(uid(),v))})},
  newplayer(){const n=$('q').value.trim().slice(0,30);if(!n){S.msg='Type the name in the box first, then tap New.';return}
@@ -767,7 +767,7 @@ const A={
 const LEAGUE='https://script.google.com/macros/s/AKfycbywROVV9TQYbiF0kwp4K-f2L1bmm8QTxmOxJhQx6VnflGjxkFA6atqN8x3ZjUxjgY5X/exec';
 const LKEY='sdgtill-own1-league',LKOLD='sdgtill-own1-none';let LK={},busy=false,timer=0,waitS=0;
 const old9=()=>{const o=JSON.parse(localStorage.getItem(LKOLD))||{};return {url:o.url,old:o.key}};
-const lkLoad=()=>{try{LK=JSON.parse(localStorage.getItem(LKEY))||old9()}catch(e){LK={}}if(LK.day!==day(Date.now())){LK.day=day(Date.now());LK.sent={};LK.no={};LK.list=LK.n=LK.look=null;LK.tries={}}};
+const lkLoad=()=>{try{LK=JSON.parse(localStorage.getItem(LKEY))||old9()}catch(e){LK={}}if(LK.day!==day(Date.now())){LK.day=day(Date.now());LK.sent={};LK.no={};LK.list=LK.n=LK.look=LK.soon=null;LK.tries={}}};
 const lkSave=()=>{try{localStorage.setItem(LKEY,JSON.stringify(LK))}catch(e){}};
 const lgName=c=>D.set['lg:'+c.id]||c.name;
 /* What the league sheet should know now: everyone with a fee tonight. */
@@ -841,7 +841,7 @@ Object.assign(A,{
  link(){S.view='link'},
  lkon(){S.lkBusy=true;ask({do:'hello',night:tabName()}).then(r=>{run(()=>{S.lkBusy=false;
    if(!r.ok){S.msg=r.error==='Wrong code.'?'The league copy has the old script. Paste the new TillLink first.':r.error+(r.off&&AU.token?' Check the internet, and that a new version is deployed.':'');return}
-   lkLoad();Object.assign(LK,{url:LEAGUE,on:true,stop:'',lost:false,file:r.file,night:r.night,sent:{},no:{},tries:{},n:null,list:null,look:null});lkLook(r);lkSave();S.msg='Connected to '+r.file+', '+r.night+'.'})})},
+   lkLoad();Object.assign(LK,{url:LEAGUE,on:true,stop:'',lost:false,file:r.file,night:r.night,sent:{},no:{},tries:{},n:null,list:null,look:null,soon:null});lkLook(r);lkSave();S.msg='Connected to '+r.file+', '+r.night+'.'})})},
  lkoff(){LK={day:LK.day,url:LK.url,sent:{},no:{}};lkSave();S.msg='The link is off. Names already on the league list stay there.'},
  lkall(){const W=wanted();for(const id of Object.keys(LK.sent))if(W.has(id))delete LK.sent[id];LK.no={};LK.tries={};LK.n=null;LK.lost=false;waitS=0;lkSave();S.msg='Sending all names again.'},
  lkagain(v){if(v){delete LK.no[v];if(LK.tries)delete LK.tries[v]}LK.stop='';LK.lost=false;waitS=0;lkSave()},
@@ -1030,11 +1030,13 @@ Object.assign(A,{
  saleoff(v){save(uid(),'sale',{item:v,price:null});S.msg='Back to the normal price.'}
 });
 /* Fetches the winners. quiet = by itself, all evening until the list is there: it says nothing before that. */
-async function fetchList(quiet){if(S.plBusy)return;S.plBusy=true;let r=await ask({do:'payout',night:tabName()});S.plBusy=false;if(r.ok&&tabName()&&r.night!==tabName())r={ok:false,error:'The league sheet is on '+r.night+', not '+tabName()+'.'};
- if(r.ok&&r.ready){LK.list={night:r.night,team:r.team,rows:r.rows};lkSave()}
- const text=!r.ok?r.error+' You can type the winners by hand.':!r.ready?'No results yet for '+r.night+'. Tap the results button in the league first.':r.rows.length?'The payout list is here.':'The results are ready, but nobody wins money.';
+let plTap=false;
+async function fetchList(quiet){if(S.plBusy){if(!quiet)plTap=true;return}S.plBusy=true;let r=await ask({do:'payout',night:tabName()});S.plBusy=false;if(plTap)quiet=plTap=false;if(r.ok&&tabName()&&r.night!==tabName())r={ok:false,error:'The league sheet is on '+r.night+', not '+tabName()+'.'};
+ const was=soon();if(r.ok)LK.soon=r.soon&&!r.ready?r.night:null;if(r.ok&&r.ready)LK.list={night:r.night,team:r.team,rows:r.rows};if(r.ok)lkSave();if(quiet&&was!==soon()&&!r.ready&&S.front==='d'&&!S.view&&!S.cur)drawCalm();
+ const text=!r.ok?r.error+' You can type the winners by hand.':!r.ready&&soon()?'Not ready yet. Result is coming soon.':!r.ready?'No results yet for '+r.night+'. Tap the results button in the league first.':r.rows.length?'The payout list is here.':'The results are ready, but nobody wins money.';
  if(quiet){if(r.ok&&r.ready){if(S.front==='d'&&!S.view&&!S.cur&&!S.ask)S.msg=toPay()?'🏆 The results are here.'+(S.lv==='end'?'':' Tap Pay the winners.'):text;drawCalm()}return}
  const typed=$('pn')&&($('pn').value||$('pa').value)?[$('pn').value,$('pa').value]:null;run(()=>{S.msg=text});if(typed&&$('pn')){$('pn').value=typed[0];$('pa').value=typed[1]}}
+const soon=()=>!!(LK.on&&!LK.stop&&!LK.list&&LK.soon&&LK.soon===tabName()),soonBox=()=>soon()?'<div class="ask" role="status"><b>🏁 Everyone has finished. Result is coming soon.</b></div>':'';
 const autoList=()=>{if(LK.on&&!LK.stop&&!LK.list&&!document.hidden&&inNow()&&tabName()&&players().length)fetchList(true)};
 /* How many winners still wait for their money. */
 const toPay=()=>LK.on&&LK.list&&LK.list.night===tabName()?LK.list.rows.filter(r=>!rowPaid(r)).length:0;setInterval(autoList,45000);setTimeout(autoList,2500);document.addEventListener('visibilitychange',()=>setTimeout(autoList,300));
@@ -1150,12 +1152,12 @@ function pay1(){const c=who(S.cur),o=S.only,L=part(c.id,o),t=sum(L),both=part(c.
 function round(){const L=waitFor();if(!L.length){S.msg='Tap one or more names first.';return ''}
  const a=uid(),T=waits(),use=S.use,P=preview();ring(a,L);S.got=S.cs=L;S.csAct=a;S.sel=[];S.w=[];S.how=false;S.multi=false;S.use=true;S.dept='Most sold';
  return '✓ '+T.map(([v,q])=>q+' '+VAR[v].label).join(', ')+': '+L.map(id=>{const E=D.live.filter(e=>e.act===a&&e.cust===id&&e.type==='line'),p=E.filter(e=>e.how==='pay'&&e.price>0);return who(id).name+' ('+([E.some(e=>e.how==='card')?left(who(id).bal):'',p.length?(use&&p.some(e=>cost(VAR[e.item]))?'no stamps':'on the tab'):''].filter(Boolean).join(', ')||'free')+')'}).join(', ')+'.'+(P.none.length?' The till says there is no '+P.none.join(', ')+' left. Check the shelf.':'')}
-function leagueNight(){return S.lv==='end'?`<div class="row" style="margin-bottom:10px"><h2>Payout and tabs</h2><span class="sp"></span>${b('lv','list','← Back<span class="wd"> to the list</span>','backb')}</div>${nightEnd(players())}`:!started()||S.lgOn?startNight():nightList(inOrder(players()))}
+function leagueNight(){return S.lv==='end'?`<div class="row" style="margin-bottom:10px"><h2>Payout and tabs</h2><span class="sp"></span>${b('lv','list','← Back<span class="wd"> to the list</span>','backb')}</div>${soonBox()}${nightEnd(players())}`:!started()||S.lgOn?startNight():nightList(inOrder(players()))}
 /* Everyone who is here, and below them the ones who have not come yet. */
 function nightList(P){const shut=closed(),K=night(),in_=new Set(P.map(p=>p.c.id)),old=oldTabs(),n=id=>D.lines.filter(l=>l.cust===id&&today(when(l))&&!isFee(l)&&VAR[l.item]?.p.stamps).reduce((t,l)=>t+l.qty,0);
  const tile=(c,p)=>{const t=sum(part(c.id,'bar'));return b('tap',c.id,`<b>${esc(c.name)}</b>${n(c.id)?`<span class="n" title="Drinks tonight">${n(c.id)}</span>`:''}${p?`<span class="tv" title="On the league list" data-tv="${c.id}">${onTv(c.id)?'✓':''}</span>`:''}<small>${c.bal?`<span class="${low(c)?'warn':''}">${left(c.bal)}</span>`:'<span class="warn">No card</span>'}</small>${p&&!p.paid?'<small class="warn">Fee not paid</small>':t?`<small>Tab ${baht(t)}${tabAge(c.id)?', <span class="warn">old</span>':''}</small>`:''}`,S.got.includes(c.id)?'got':'',`aria-pressed="${S.sel.includes(c.id)}"`)};
  const away=[...D.people.values()].filter(p=>p.id!=='w'&&shown(p)&&!p.tourist&&p.member!=='off'&&!in_.has(p.id)&&(!shut||LK.sent[p.id])).sort(byVisit(persons())),wait=P.filter(p=>!p.paid).length,far=awayFrom();
- return `<div class="row nh"><h2 style="font-size:21px">${nightName()}: ${P.length} here</h2>${wait?`<span class="warn">${wait} not paid the fee</span>`:''}<span class="sp"></span>${old.length?b('lv','end',old.length+' old tab'+(old.length>1?'s':''),'hi'):''}${P.length?b('arrival','',D.set.arrival?'By arrival':'A to Z','',`aria-label="Change order. Now: ${D.set.arrival?'the order they came':'A to Z'}"`):''}${b('multi','',S.multi?'Cancel':'Same drink for several','',P.length?'':'disabled')}${toPay()?b('lv','end','🏆 Pay the winners','hi'):b('lv','end','Payout and tabs')}</div>${lateFees()}${askCard(in_)}
+ return `<div class="row nh"><h2 style="font-size:21px">${nightName()}: ${P.length} here</h2>${wait?`<span class="warn">${wait} not paid the fee</span>`:''}<span class="sp"></span>${old.length?b('lv','end',old.length+' old tab'+(old.length>1?'s':''),'hi'):''}${P.length?b('arrival','',D.set.arrival?'By arrival':'A to Z','',`aria-label="Change order. Now: ${D.set.arrival?'the order they came':'A to Z'}"`):''}${b('multi','',S.multi?'Cancel':'Same drink for several','',P.length?'':'disabled')}${toPay()?b('lv','end','🏆 Pay the winners','hi'):b('lv','end','Payout and tabs')}</div>${soonBox()}${lateFees()}${askCard(in_)}
  ${S.multi?`<p style="margin:8px 0 0">${S.sel.length?'<b>'+S.sel.length+' chosen.</b> Now tap the drink<span class="wd"> below</span>.':'<b>Tap all the names</b>, then the drink below.'}</p>`:''}
  ${P.length?`<div class="grid here">${P.map(p=>tile(p.c,p)).join('')}</div>`:''}
  ${S.multi?`${PV?`<div class="tick wtb"><div class="lines">${waitRows(PV)}</div>${doneBtn(PV,'wide')}</div>`:''}<div id="sell" class="${S.sel.length?'':'dim'}">${sell({id:'x',bal:0})}</div><div class="phbar">${PV?`<div class="wtx"><b>Not saved yet</b><small>${esc(waitText())}</small></div>`+doneBtn(PV):b('tosell','',S.sel.length?S.sel.length+' chosen. Now the drink ↓':'Tap the names first','go',S.sel.length?'':'disabled')}</div>`:`<div class="row" style="border-top:1px solid var(--line);padding-top:10px"><b>${shut?CLOSED:'Not here yet. Tap the name when the fee is paid in cash.'}</b></div>
@@ -1466,7 +1468,7 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='91af41f2e50f',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
+const BUILD='fffef3bd5551',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
 function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:untold();sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
  el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syGet?'Getting it…':syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
