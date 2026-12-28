@@ -169,6 +169,8 @@ main{padding:4px 8px 84px}main:has(.phbar){padding-bottom:152px}#till{padding:10
 #sy{white-space:nowrap}#sy.new{background:var(--beer);color:var(--ink)}
 @media(max-width:600px),(max-height:480px) and (max-width:950px){#sy{padding:4px 10px;font-size:15px}}
 @media(max-width:480px){header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+#br{position:relative;display:block}#br:has(#hu:not([hidden])) h1{visibility:hidden}#hu{margin:0!important;position:absolute;left:-4px;right:0;top:calc(50% - 22px);height:44px;min-height:0;padding:2px 4px;font-size:15px;line-height:1.15;font-weight:700;background:#ffffff24;color:#fff}#hu.on{background:#fff;color:var(--ink)}#hu[hidden]{display:none}
+@media(max-width:480px){#br:has(#hu:not([hidden])){width:88px}#br:has(#hu:not([hidden]))+.test{display:none}#hu{font-size:14px}}
 #me{background:var(--beer);color:var(--ink);padding:4px 14px;font-weight:700;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .my,.mr2{display:inline-block;padding:1px 7px;border-radius:6px;font-weight:700;background:var(--beer);color:var(--ink)}.mr2{background:#a3260a;color:#fff}
 .msg button.go small{color:#fff;opacity:.95}
@@ -184,7 +186,7 @@ main{padding:4px 8px 84px}main:has(.phbar){padding-bottom:152px}#till{padding:10
 <div id="lvb" hidden></div>
 <section id="login" aria-label="Log in"></section>
 <header>
-<div class="row"><h1>SDG Till</h1><span class="test">TEST</span><button data-a="me" id="me"></button><button data-a="sync" id="sy">Sync</button><span class="sp"></span><span id="tools" class="row"></span></div>
+<div class="row"><span id="br"><h1>SDG Till</h1><button data-a="hu" id="hu" hidden></button></span><span class="test">TEST</span><button data-a="me" id="me"></button><button data-a="sync" id="sy">Sync</button><span class="sp"></span><span id="tools" class="row"></span></div>
 <div id="fronts"></div>
 <nav id="ph" aria-label="Menu"></nav>
 </header>
@@ -846,6 +848,7 @@ Object.assign(A,{
  lkall(){const W=wanted();for(const id of Object.keys(LK.sent))if(W.has(id))delete LK.sent[id];LK.no={};LK.tries={};LK.n=null;LK.lost=false;waitS=0;lkSave();S.msg='Sending all names again.'},
  lkagain(v){if(v){delete LK.no[v];if(LK.tries)delete LK.tries[v]}LK.stop='';LK.lost=false;waitS=0;lkSave()},
  lgis(v){const i=v.indexOf('|'),id=v.slice(0,i);save('lg','setting',{key:'lg:'+id,value:v.slice(i+1),seed:true});S.msg=who(id).name+' is '+v.slice(i+1)+' in the league list.'},
+ hu(){const r=toPay()>0;A.front('d');if(r)S.lv='end'},
  getlist(){fetchList()},
  payrow(v){const r=LK.list?.rows[+v];if(!r||rowPaid(r))return;const a=round10(r.pay),ref=rowRef(r),t='Give '+r.name+' '+baht(a)+(LK.list.team?' for the team':'')+(a!==r.pay?' (rounded from '+baht(r.pay)+')':'');sure('League payout: '+t,()=>{if(rowPaid(r))return;save(uid(),'payout',{name:r.name,amount:a,typed:r.pay,lref:ref});S.msg='✓ Saved. '+t+'.'})}
 });
@@ -1032,7 +1035,7 @@ Object.assign(A,{
 /* Fetches the winners. quiet = by itself, all evening until the list is there: it says nothing before that. */
 let plTap=false;
 async function fetchList(quiet){if(S.plBusy){if(!quiet)plTap=true;return}S.plBusy=true;let r=await ask({do:'payout',night:tabName()});S.plBusy=false;if(plTap)quiet=plTap=false;if(r.ok&&tabName()&&r.night!==tabName())r={ok:false,error:'The league sheet is on '+r.night+', not '+tabName()+'.'};
- const was=soon();if(r.ok)LK.soon=r.soon&&!r.ready?r.night:null;if(r.ok&&r.ready)LK.list={night:r.night,team:r.team,rows:r.rows};if(r.ok)lkSave();if(quiet&&was!==soon()&&!r.ready&&S.front==='d'&&!S.view&&!S.cur)drawCalm();
+ const was=soon();if(r.ok)LK.soon=r.soon&&!r.ready?r.night:null;if(r.ok&&r.ready)LK.list={night:r.night,team:r.team,rows:r.rows};if(r.ok)lkSave();headsUp();if(quiet&&was!==soon()&&!r.ready&&S.front==='d'&&!S.view&&!S.cur)drawCalm();
  const text=!r.ok?r.error+' You can type the winners by hand.':!r.ready&&soon()?'Not ready yet. Result is coming soon.':!r.ready?'No results yet for '+r.night+'. Tap the results button in the league first.':r.rows.length?'The payout list is here.':'The results are ready, but nobody wins money.';
  if(quiet){if(r.ok&&r.ready){if(S.front==='d'&&!S.view&&!S.cur&&!S.ask)S.msg=toPay()?'🏆 The results are here.'+(S.lv==='end'?'':' Tap Pay the winners.'):text;drawCalm()}return}
  const typed=$('pn')&&($('pn').value||$('pa').value)?[$('pn').value,$('pa').value]:null;run(()=>{S.msg=text});if(typed&&$('pn')){$('pn').value=typed[0];$('pa').value=typed[1]}}
@@ -1221,8 +1224,9 @@ function list(){const by=seesAll()&&S.kind!=='check'?S.by:null,byId=D.byId,nameO
    +(off||alone?'':b('fixit',e.id,'Fix it now','go wide'))
    +(alone?'':f?b('checked',e.id,'Checked, take away the mark','go wide'):`<div class="tick" style="margin:8px 0 18px"><b>${off?'Something wrong?':'No time now? Mark it for later'}</b><input id="fn" aria-label="Note" placeholder="Note, if you want" autocomplete="off" style="width:100%;margin:8px 0"><div class="row">${['Wrong item','Wrong amount','Wrong person','Other'].map(x=>b('flag',x,x)).join('')}</div></div>`):'')}).join('');
  const tab=(v,t)=>b('kind',v,t,S.kind===v?'hi':'',`aria-pressed="${S.kind===v}"`),who_=chk||!seesAll()?[]:[...new Set([...every.filter(x=>day(when(x.e))===days[i][0]).flatMap(x=>soldOn(x.e)),...(by?[by]:[])])].sort((x,y)=>x.localeCompare(y));
+ const nOf=u=>{const on=e=>day(when(e))===days[i][0]&&!D.dead.has(e.id),P=pays0.filter(x=>on(x.e)&&(!u||soldOn(x.e).includes(u))),C=cards0.filter(x=>on(x.e)&&(!u||x.e.u===u)),has=new Set(P.map(x=>x.e.cust));return S.kind==='card'?C.length:P.length+new Set(C.filter(x=>!has.has(x.e.cust)).map(x=>x.e.cust)).size},N=nOf('');
  return `<div class="row"><h2>${seesAll()?'Receipts':'Your receipts'}</h2><span class="sp"></span>${b('list','','Back')}</div>
- <div class="row" style="margin:12px 0">${tab('pay','Receipts')}${tab('card','Beer card drinks')}${tab('check','⚑ To check ('+marks()+')')}${chk?'':`<span class="sp"></span>${b('goday',days[i-1]?.[0]||'','◀','',(i?'':'disabled ')+'aria-label="Earlier day"')}<b>${nice(days[i][1])}</b>${b('goday',days[i+1]?.[0]||'','▶','',(i<days.length-1?'':'disabled ')+'aria-label="Later day"')}`}</div>${who_.length>1||by?`<div class="row" style="margin:0 0 12px"><b>Sold by</b>${['',...who_].map(u=>b('by',u,esc(u||'Everyone'),(by||'')===u?'hi':'',`aria-pressed="${(by||'')===u}"`)).join('')}</div>`:''}${rows||`<p>${chk?'Nothing to check.':by?esc(by)+' sold nothing on this day.':'Nothing on this day.'}</p>`}`}
+ <div class="row" style="margin:12px 0">${tab('pay','Receipts')}${tab('card','Beer card drinks')}${tab('check','⚑ To check ('+marks()+')')}${chk?'':`<span class="sp"></span>${b('goday',days[i-1]?.[0]||'','◀','',(i?'':'disabled ')+'aria-label="Earlier day"')}<b>${nice(days[i][1])}</b>${b('goday',days[i+1]?.[0]||'','▶','',(i<days.length-1?'':'disabled ')+'aria-label="Later day"')}`}</div>${who_.length>1||by?`<div class="row" style="margin:0 0 12px"><b>Sold by</b>${['',...who_].map(u=>b('by',u,esc(u||'Everyone')+` <b>${nOf(u)}</b>`,(by||'')===u?'hi':'',`aria-pressed="${(by||'')===u}"`)).join('')}</div>`:!chk&&N?`<p style="margin:0 0 12px"><b>${N}</b> ${S.kind==='card'?(N===1?'line':'lines'):N===1?'receipt':'receipts'}</p>`:''}${rows||`<p>${chk?'Nothing to check.':by?esc(by)+' sold nothing on this day.':'Nothing on this day.'}</p>`}`}
 function cash(){const m=S.cm||'out',tab=(v,t)=>b('mode',v,t,m===v?'hi':'',`aria-pressed="${m===v}"`);let body;
  if(m==='league')body=payout();
  else if(m==='count'){const L=D.live.filter(e=>e.type==='count').slice(-10).reverse();
@@ -1360,7 +1364,9 @@ function fillIn(el,h){const was=el._h;if(calm&&was===h)return false;el._h=h;
   if(A_.length===Z.length&&N.length===Z.length){Z.forEach((x,i)=>{if(!x.isEqualNode(A_[i]))N[i].replaceWith(x)});return true}}
  el.innerHTML=h;return true}
 function draw(){usedV=false;drawAll();if(!usedV&&!S.show)keepV=null}
-function drawAll(){if(S.view==='cash'&&!seesAll())S.view='';PV=S.w.length?preview():null;leaveBox();if(PHONE.matches)spots[spot]=scrollY;const c=who(S.cur),f=document.activeElement?.dataset,fa=f?.a,fv=f?.v;
+/* The heads-up in the header. Goes away when every winner on the list is paid. */
+function headsUp(){const e=$('hu'),r=toPay()>0,s=!r&&soon();e.hidden=!r&&!s;e.className=r?'on':'';const h=r?'🏆 Results<br>are ready':s?'🏁 Result<br>coming soon':'';if(e._h!==h){e._h=h;e.innerHTML=h}}
+function drawAll(){headsUp();if(S.view==='cash'&&!seesAll())S.view='';PV=S.w.length?preview():null;leaveBox();if(PHONE.matches)spots[spot]=scrollY;const c=who(S.cur),f=document.activeElement?.dataset,fa=f?.a,fv=f?.v;
  fillIn($('tools'),b('undo','','Undo','',lastAct()||S.w.length?'':'disabled')+b('day','','Today','',`aria-pressed="${S.view==='day'}"`)+b('list','','Receipts'+(marks()?' ⚑ '+marks():''),'',`aria-pressed="${S.view==='list'}"`)+b('shop','','Stock'+(lows().length?' ⚠ '+lows().length:''),'',`aria-pressed="${S.view==='shop'}"`)+(seesAll()?b('cash','','Cash','',`aria-pressed="${S.view==='cash'}"`):'')+b('cust','','Customer screen','',`aria-pressed="${S.custOn}"`));
  $('me').textContent=AU.name||'';syLook();fillIn($('fronts'),Object.keys(F).map(k=>b('front',k,F[k]+(k==='d'&&toPay()?' 🏆':''),'',`aria-pressed="${S.front===k}"`)).join('')+(S.front==='d'?lkBtn():''));
  const tabs=[...D.people.values()].filter(p=>p.id!=='w'&&isTab(p.id)).sort((x,y)=>tabStart(x.id)-tabStart(y.id));
@@ -1468,7 +1474,7 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='fffef3bd5551',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
+const BUILD='ce11fb680ec4',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
 function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:untold();sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
  el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syGet?'Getting it…':syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
