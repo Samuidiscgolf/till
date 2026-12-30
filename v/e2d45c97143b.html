@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>if(/\/(reports|members)\//.test(location.pathname)&&navigator.serviceWorker)(async()=>{const k='sdgtill-otherpage';try{if(+sessionStorage.getItem(k)>2)return;sessionStorage.setItem(k,+sessionStorage.getItem(k)+1);const r=await navigator.serviceWorker.getRegistration();if(!r)return;await r.update();for(let i=0;i<50&&(r.installing||r.waiting);i++)await new Promise(f=>setTimeout(f,200));location.reload()}catch(e){}})()</script>
+<script>if(/\/(reports|members|wages|staff)\//.test(location.pathname)&&navigator.serviceWorker)(async()=>{const k='sdgtill-otherpage';try{if(+sessionStorage.getItem(k)>2)return;sessionStorage.setItem(k,+sessionStorage.getItem(k)+1);const r=await navigator.serviceWorker.getRegistration();if(!r)return;await r.update();for(let i=0;i<50&&(r.installing||r.waiting);i++)await new Promise(f=>setTimeout(f,200));location.reload()}catch(e){}})()</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SDG Till</title>
 <meta name="robots" content="noindex,nofollow">
@@ -143,7 +143,7 @@ h3.cat{font-size:16px;margin:14px 0 6px}.stk{display:grid;grid-template-columns:
 #ph,.phbar{display:none}
 @media(max-width:600px),(max-height:480px) and (max-width:950px){
 .wd{display:none}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 10px}header h1{font-size:21px}.test{font-size:13px;padding:2px 8px}header>.row{flex-wrap:nowrap}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 10px}header h1{font-size:21px}.test[hidden]{display:none}.test{font-size:13px;padding:2px 8px}header>.row{flex-wrap:nowrap}
 #tools button:not([data-a=undo]),#fronts button:not(.lk){display:none}#fronts,#fronts:has(.lk){display:block;margin:0;position:absolute;top:6px;right:90px}.lk{min-width:52px;font-size:14px}main.mo .phbar{display:none}[data-a=goday]{min-width:48px}
 main{padding:4px 8px 84px}main:has(.phbar){padding-bottom:152px}#till{padding:10px;border-radius:14px;min-height:0}h2{font-size:21px}
 #cust{display:none}main.phc #cust{display:block!important}main.phc #till{display:none}
@@ -180,13 +180,25 @@ main{padding:4px 8px 84px}main:has(.phbar){padding-bottom:152px}#till{padding:10
 .lg .nm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.lg .nm button{font-weight:600}.lg .nm button[aria-pressed=true]{background:var(--ink);color:#fff}
 .dots{display:flex;justify-content:center;align-items:center;gap:12px;height:44px;margin:8px 0}.dots i{width:16px;height:16px;border-radius:50%;background:var(--ink)}.dots span{color:var(--mute)}
 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.kp button{min-height:58px;font-size:24px;font-weight:600}
+/* The menu in the corner: from one page to another. */
+#mb{display:flex;align-items:center;gap:9px;font-weight:700;padding:4px 13px;white-space:nowrap}#mb::after{content:"";flex:none;width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg)}#mb[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+#mn{position:fixed;inset:0;z-index:70;background:#04282d99}#mn[hidden]{display:none}#mn nav{all:unset;position:absolute;left:max(8px,calc(50vw - 632px));top:68px;width:min(360px,calc(100vw - 16px));max-height:calc(100dvh - 84px);overflow:auto;box-sizing:border-box;background:#fff;border-radius:16px;padding:8px;display:grid;gap:6px;box-shadow:0 10px 34px #0008}
+#mn nav button{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:center;text-align:left;min-height:64px;padding:8px 12px;border-radius:10px;background:#fff;color:#10282c;font-size:20px;font-weight:600;line-height:1.2}#mn nav button[aria-current=page]{background:#ffcf3a;color:#10282c}#mn i{font-style:normal;font-size:26px;text-align:center}#mn small{display:block;font-size:15px;font-weight:400;color:inherit;opacity:.85}#mn p{margin:4px 8px 6px;color:#a3260a;font-weight:600}
+/* The league notice stands beside the menu button. On a phone the button is only the three lines. */
+#br{display:flex;gap:8px;align-items:center}#mb{font-size:23px}#hu{position:static!important;padding:2px 10px!important;white-space:nowrap}#br:has(#hu:not([hidden])){width:auto!important}
+/* On wider screens the notice takes the place of the words on the button, so nothing in the header moves when it comes. */
+@media(min-width:601px){#br{position:relative}#br:has(#hu:not([hidden])) #mb{color:transparent}#br:has(#hu:not([hidden])) #mb::before{content:"☰";position:absolute;left:12px;color:#fff;font-size:24px}#br:has(#hu:not([hidden])) #mb::after{visibility:hidden}#hu{position:absolute!important;left:46px!important;right:0!important;top:0!important;height:100%;font-size:14px;padding:2px 4px!important}}
+@media(max-width:600px){#mb{font-size:0;gap:0;padding:4px 12px}#mb::before{content:"☰";font-size:22px}#mb::after{display:none}#mn nav{top:62px}}
+@media(max-height:480px) and (max-width:950px){#mn nav{top:62px}}
+/* A narrow phone: TEST is a small mark on the menu button, and the notice borrows the place of the name while it shows. */
+@media(max-width:480px){header>.row{position:relative}.test{position:absolute;left:3px;bottom:-3px;z-index:1;font-size:10px!important;padding:0 5px!important;border-radius:5px;pointer-events:none}#br:has(#hu:not([hidden]))~#me{display:none}}
 </style>
 </head>
 <body class="lock">
 <div id="lvb" hidden></div>
 <section id="login" aria-label="Log in"></section>
 <header>
-<div class="row"><span id="br"><h1>SDG Till</h1><button data-a="hu" id="hu" hidden></button></span><span class="test">TEST</span><button data-a="me" id="me"></button><button data-a="sync" id="sy">Sync</button><span class="sp"></span><span id="tools" class="row"></span></div>
+<div class="row"><span id="br"><button id="mb" aria-label="Menu: SDG Till" aria-haspopup="true" aria-expanded="false">SDG Till</button><button data-a="hu" id="hu" hidden></button></span><span class="test" id="tst">TEST</span><button data-a="me" id="me"></button><button data-a="sync" id="sy">Sync</button><span class="sp"></span><span id="tools" class="row"></span></div>
 <div id="fronts"></div>
 <nav id="ph" aria-label="Menu"></nav>
 </header>
@@ -759,17 +771,19 @@ const A={
  tabgo(v){if(!openOf(v).length)return;if(S.front==='d')S.front='a';A.open(v)},
  hand(v){const n=holds().get(v)||0;if(n<=0)return;sure(v+' gives '+baht(n)+' to the cash box',()=>{const n=holds().get(v)||0;if(n<=0)return;save(uid(),'hand',{who:v,amount:n});S.msg='✓ '+v+' has handed over '+baht(n)+'.'})},
  keeps(){localStorage.setItem(KKEY,keeps()?'0':'1')},
- wipe(){if(!S.wipe){S.wipe=true;return}Object.keys(localStorage).filter(k=>k.startsWith(KEY)).forEach(k=>localStorage.removeItem(k));SL={...SL,cur:0,hold:[]};slSave();load();seed();cardPeople();S=fresh();S.msg='Test data on this device is cleared. What is already shared with the other devices comes back.'}
+ wipe(){if(forReal())return;if(!S.wipe){S.wipe=true;return}Object.keys(localStorage).filter(k=>k.startsWith(KEY)).forEach(k=>localStorage.removeItem(k));SL={...SL,cur:0,hold:[]};slSave();load();seed();cardPeople();S=fresh();S.msg='Test data on this device is cleared. What is already shared with the other devices comes back.'}
 };
 /* ===== LINK TO THE LEAGUE SHEET (an idea to try) =====
    Off until someone taps Connect on this device. The league script asks Till Login if the till is logged in, so there is no code. The league PIN is not in this file.
    The till compares who is here with what the league sheet has been told, and sends one change at a time.
    A sale never waits for this. Without internet the changes wait and are sent later. */
-/* The league COPY, for testing. Never the real league. */
-const LEAGUE='https://script.google.com/macros/s/AKfycbywROVV9TQYbiF0kwp4K-f2L1bmm8QTxmOxJhQx6VnflGjxkFA6atqN8x3ZjUxjgY5X/exec';
+/* The real start = the test sales were cleared in the script (tillStartForReal). Before that this till can only reach the league COPY, after that only the real league. */
+const forReal=()=>SL.clean>0;
+const LEAGUE_REAL='https://script.google.com/macros/s/AKfycbyyEfrl2q0m-cO5RPbd9NgkKTF1zK56s_SxOWNBmvfNo3lt2Ds5Px7HHTHBSJcNp84LvQ/exec',LEAGUE_COPY='https://script.google.com/macros/s/AKfycbywROVV9TQYbiF0kwp4K-f2L1bmm8QTxmOxJhQx6VnflGjxkFA6atqN8x3ZjUxjgY5X/exec';
+const LEAGUE=()=>forReal()?LEAGUE_REAL:LEAGUE_COPY;
 const LKEY='sdgtill-own1-league',LKOLD='sdgtill-own1-none';let LK={},busy=false,timer=0,waitS=0;
 const old9=()=>{const o=JSON.parse(localStorage.getItem(LKOLD))||{};return {url:o.url,old:o.key}};
-const lkLoad=()=>{try{LK=JSON.parse(localStorage.getItem(LKEY))||old9()}catch(e){LK={}}if(LK.day!==day(Date.now())){LK.day=day(Date.now());LK.sent={};LK.no={};LK.list=LK.n=LK.look=LK.soon=null;LK.tries={};LK.skip={};LK.hold=false;LK.lostAt=0}};
+const lkLoad=()=>{try{LK=JSON.parse(localStorage.getItem(LKEY))||old9()}catch(e){LK={}}if(LK.day!==day(Date.now())){LK.day=day(Date.now());LK.sent={};LK.no={};LK.list=LK.n=LK.look=LK.soon=null;LK.tries={};LK.skip={};LK.hold=false;LK.lostAt=0}if(LK.on&&LK.url!==LEAGUE()){LK={day:LK.day,sent:{},no:{}};lkSave()}};
 const lkSave=()=>{try{localStorage.setItem(LKEY,JSON.stringify(LK))}catch(e){}};
 const lgName=c=>D.set['lg:'+c.id]||c.name;
 /* What the league sheet should know now: everyone with a fee tonight. */
@@ -786,7 +800,7 @@ const LONG=12e5;
 function gapSee(r){if(r.off){if(LK.on&&!LK.lostAt){LK.lostAt=Date.now();lkSave()}}else if(r.ok&&(LK.lostAt||LK.lost)){if(LK.lostAt&&Date.now()-LK.lostAt>LONG&&nextJob())LK.hold=true;LK.lostAt=0;LK.lost=false;waitS=0;lkSave()}return r}
 async function ask(q){return gapSee(await ask_(q))}
 async function ask_(q){if(!AU.token)return {ok:false,off:true,error:'You logged in without internet. Log out and log in again with internet.'};const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
- try{const r=await fetch(LEAGUE,{method:'POST',body:JSON.stringify({app:'sdgtill',token:AU.token,...q}),signal:c.signal,credentials:'omit'});return JSON.parse(await r.text())}
+ try{const r=await fetch(LEAGUE(),{method:'POST',body:JSON.stringify({app:'sdgtill',token:AU.token,...q}),signal:c.signal,credentials:'omit'});return JSON.parse(await r.text())}
  catch(e){return {ok:false,off:true,error:e instanceof SyntaxError?'The address answers, but not as the till link.':'No answer from the league sheet.'}}finally{clearTimeout(t)}}
 /* Sends what is waiting. Nothing to send = no traffic at all. */
 /* The league chosen here is the tab in the league sheet. Asked once a night before any name is sent; if the sheet answers with another tab, nothing is sent. */
@@ -842,12 +856,13 @@ function linkPage(){const P=problems(),n=id=>esc(who(id).name);
  ${P.map(([id,x])=>x.ask?`<div class="ask"><b>${n(id)}: who is it in the league list?</b><div class="row" style="margin-top:8px">${x.ask.map(a=>b('lgis',id+'|'+a,esc(a))).join('')}${b('lgis',id+'|'+who(id).name,'Someone new')}</div><small>Someone new: add the name in Scores first, or the league stops at Make cards.</small></div>`:`<div class="ask"><b>${n(id)}</b><p>${esc(x.error)}</p><div class="row">${x.late?b('leave',id,players().find(p=>p.c.id===id)?.paid?'Give back the fee':'Take the fee away','go'):''}${b('lkagain',id,'Try again')}</div></div>`).join('')}
  ${Object.values(LK.sent).filter(s=>s.isNew).map(s=>`<p><b>${esc(s.name)}</b> is not in Scores.${s.like?.length?` <span class="warn">Looks like ${s.like.map(esc).join(' or ')}, so the league stops at Make cards until ${esc(s.name)} is added in Scores.</span>`:' Check the spelling.'}</p>`).join('')}
  <div class="row">${LK.stop||LK.lost?b('lkagain','','Try again now','go'):''}${sentN()&&!missing()?b('lkall','','Send all names again'):''}${b('lkoff','','Turn the link off')}</div>`
- :`<p>When this is on, a player you tap in shows up on the league check-in screen, and the payout list can be fetched here. The till works the same without it.</p><p><b>This is the test copy.</b> The real league is not touched. Use one device for the league night, so that nobody is paid twice.</p>${b('lkon','',S.lkBusy?'Trying…':'Connect','go',S.lkBusy?'disabled':'')}`}`}
+ :`<p>When this is on, a player you tap in shows up on the league check-in screen, and the payout list can be fetched here. The till works the same without it.</p><p>${forReal()?`<b>This is the real league.</b>${wanted().size?` These names are sent at once: ${[...wanted().values()].map(w=>esc(w.name)).join(', ')}.`:' Nobody has paid the league fee yet, so nothing is sent now.'}`:'<b>This is the test copy.</b> The real league is not touched.'} Use one device for the league night, so that nobody is paid twice.</p>${b('lkon','',S.lkBusy?'Trying…':forReal()?'Connect to the real league':'Connect','go',S.lkBusy?'disabled':'')}`}`}
 Object.assign(A,{
  link(){S.view='link'},
  lkon(){S.lkBusy=true;ask({do:'hello',night:tabName()}).then(r=>{run(()=>{S.lkBusy=false;
-   if(!r.ok){S.msg=r.error==='Wrong code.'?'The league copy has the old script. Paste the new TillLink first.':r.error+(r.off&&AU.token?' Check the internet, and that a new version is deployed.':'');return}
-   lkLoad();Object.assign(LK,{url:LEAGUE,on:true,stop:'',lost:false,file:r.file,night:r.night,sent:{},no:{},tries:{},n:null,list:null,look:null,soon:null,skip:{},hold:false,lostAt:0});lkLook(r);lkSave();S.msg='Connected to '+r.file+', '+r.night+'.'})})},
+   if(r.ok&&!!r.real!==forReal()){S.msg='This is the wrong league sheet ('+r.file+'). Nothing is sent.';return}
+   if(!r.ok){S.msg=r.error==='Wrong code.'?'The league has the old script. Paste the new TillLink first.':r.error+(r.off&&AU.token?' Check the internet, and that a new version is deployed.':'');return}
+   lkLoad();Object.assign(LK,{url:LEAGUE(),on:true,stop:'',lost:false,file:r.file,night:r.night,sent:{},no:{},tries:{},n:null,list:null,look:null,soon:null,skip:{},hold:false,lostAt:0});lkLook(r);lkSave();S.msg='Connected to '+r.file+', '+r.night+'.'})})},
  lkoff(){LK={day:LK.day,url:LK.url,sent:{},no:{}};lkSave();S.msg='The link is off. Names already on the league list stay there.'},
  holdno(){const W=wanted();LK.skip={...LK.skip};for(const [id,w] of W)if(LK.sent[id]?.paid!==w.paid||LK.sent[id].want!==w.name)LK.skip[id]=1;for(const id of Object.keys(LK.sent))if(!W.has(id))delete LK.sent[id];LK.hold=LK.lost=false;waitS=0;lkSave();S.msg='The names stay in the till only. New players are sent as usual.'},
  holdyes(){LK.hold=LK.lost=false;waitS=0;lkSave();S.msg='Sending the names to the league.'},
@@ -1111,7 +1126,7 @@ function report(){const all=seesAll(),own=l=>all||l.u===AU.name,byId=D.byId,late
  return `<div class="row"><h2>Today</h2><span class="sp"></span>${b('day','','Back')}</div>${soldBy()}${tabsNow()}
  ${all?`<table><tr><th>Sales, paid in cash</th><th class="r">${baht(total)}</th></tr>${Object.entries(dep).map(([k,v])=>`<tr><td>${k}</td><td class="r">${baht(v)}</td></tr>`).join('')}<tr><td>League payout money: in ${baht(H.into)}, paid out ${baht(H.out)}</td><td class="r">${baht(H.left)} left</td></tr><tr><td>Pay in</td><td class="r">${baht(sumA('in'))}</td></tr><tr><td>Pay out</td><td class="r">−${baht(sumA('out'))}</td></tr>${H.late?`<tr><td>Payout money from earlier league nights, paid today</td><td class="r">${baht(H.late)}</td></tr>`:''}${late?`<tr><td>Corrected receipts from earlier days</td><td class="r">${baht(late)}</td></tr>`:''}<tr><th>Change in the till today</th><th class="r">${baht(total+H.left+H.late+sumA('in')-sumA('out')+late)}</th></tr><tr><td>Discounts given today</td><td class="r">${baht(given(pays.flatMap(p=>p.refs.map(r=>byId.get(r)))))}</td></tr><tr><td>Open tabs, not paid</td><td class="r">${baht(tabs)}</td></tr><tr><td>Stamps customers have left, all cards</td><td class="r">${num(st)}</td></tr></table>`:''}
  <table><tr><th>Item</th><th class="r">Sold</th><th class="r">On card</th><th class="r">Cash</th></tr>${['Bar','Play','Shop'].flatMap(d=>{const R=Object.entries(cnt).filter(x=>x[1].d===d);return R.length?[[d],...R]:[]}).map(([k,v])=>!v?`<tr><th colspan="4">${k}</th></tr>`:`<tr><td>${esc(k)}</td><td class="r">${v.n}</td><td class="r">${v.s}</td><td class="r">${baht(v.b)}</td></tr>`).join('')||'<tr><td colspan="4">No sales yet today.</td></tr>'}</table>
- ${all?staffList():''}<h2>Settings</h2><div class="row" style="margin-top:10px">${b('keeps','','Cash on this device: '+(keeps()?'kept by the seller until handed over':'straight in the cash box'))}${b('soft','','Soft drinks on card: '+(D.set.soft?'ON':'OFF'),D.set.soft?'hi':'')}${b('wipe','',S.wipe?'Tap again to clear everything':'Clear test data',S.wipe?'go':'')}</div>`}
+ ${all?staffList():''}<h2>Settings</h2><div class="row" style="margin-top:10px">${b('keeps','','Cash on this device: '+(keeps()?'kept by the seller until handed over':'straight in the cash box'))}${b('soft','','Soft drinks on card: '+(D.set.soft?'ON':'OFF'),D.set.soft?'hi':'')}${forReal()?'':b('wipe','',S.wipe?'Tap again to clear everything':'Clear test data',S.wipe?'go':'')}</div>`}
 const groupLines=L=>{const m=new Map();L.forEach(l=>{const k=[l.name,l.price,l.why].join('|'),g=m.get(k)||{name:l.name,price:l.price,full:l.full,why:l.why,qty:0};g.qty+=l.qty;m.set(k,g)});return [...m.values()]};
 /* Stays on the screen until Done, so the change can be counted in peace. The sale is already saved. */
 function receipt(){const T=S.thanks,c=who(T.id);return `<h2>${esc(c.name)}</h2><table>${T.items.map(i=>`<tr><td>${i.qty} × ${esc(i.name)}${dsc(i)}</td><td class="r">${baht(i.price*i.qty)}</td></tr>`).join('')}<tr><td>To pay</td><td class="r">${baht(T.paid)}</td></tr><tr><td>Cash received</td><td class="r">${baht(T.got)}</td></tr></table>
@@ -1373,7 +1388,7 @@ function fillIn(el,h){const was=el._h;if(calm&&was===h)return false;el._h=h;
  el.innerHTML=h;return true}
 function draw(){usedV=false;drawAll();if(!usedV&&!S.show)keepV=null}
 /* The heads-up in the header. Goes away when every winner on the list is paid. */
-function headsUp(){const e=$('hu'),r=toPay()>0,s=!r&&soon();e.hidden=!r&&!s;e.className=r?'on':'';const h=r?'🏆 Results<br>are ready':s?'🏁 Result<br>coming soon':'';if(e._h!==h){e._h=h;e.innerHTML=h}}
+function headsUp(){$('tst').hidden=forReal();const e=$('hu'),r=toPay()>0,s=!r&&soon();e.hidden=!r&&!s;e.className=r?'on':'';const h=r?'🏆 Results<br>are ready':s?'🏁 Result<br>coming soon':'';if(e._h!==h){e._h=h;e.innerHTML=h}}
 function drawAll(){headsUp();if(S.view==='cash'&&!seesAll())S.view='';PV=S.w.length?preview():null;leaveBox();if(PHONE.matches)spots[spot]=scrollY;const c=who(S.cur),f=document.activeElement?.dataset,fa=f?.a,fv=f?.v;
  fillIn($('tools'),b('undo','','Undo','',lastAct()||S.w.length?'':'disabled')+b('day','','Today','',`aria-pressed="${S.view==='day'}"`)+b('list','','Receipts'+(marks()?' ⚑ '+marks():''),'',`aria-pressed="${S.view==='list'}"`)+b('shop','','Stock'+(lows().length?' ⚠ '+lows().length:''),'',`aria-pressed="${S.view==='shop'}"`)+(seesAll()?b('cash','','Cash','',`aria-pressed="${S.view==='cash'}"`):'')+b('cust','','Customer screen','',`aria-pressed="${S.custOn}"`));
  $('me').textContent=AU.name||'';syLook();fillIn($('fronts'),Object.keys(F).map(k=>b('front',k,F[k]+(k==='d'&&toPay()?' 🏆':''),'',`aria-pressed="${S.front===k}"`)).join('')+(S.front==='d'?lkBtn():''));
@@ -1479,7 +1494,7 @@ async function cardRun(){if(cBusy||!inNow()||!AU.token||!server()||Date.now()<cW
 /* What the tab Till Sales says. */
 let xState='',xMore=false;
 function salesGet(r,sent){if(!r){xState='old';return}if(!r.ok||!Array.isArray(r.rows)){xState='off';return}xState='ok';let n=0;
- try{if(r.clean>SL.clean){SL={from:SL.from,clean:r.clean,cur:0,upto:SL.upto,hold:[]};slSave();salesClean(r.clean);if(S.cur&&!who(S.cur))home();n=1}
+ try{if(r.clean>SL.clean){SL={from:SL.from,clean:r.clean,cur:0,upto:SL.upto,hold:[]};slSave();salesClean(r.clean);lkLoad();headsUp();if(S.cur&&!who(S.cur))home();n=1}
   if(r.from!==SL.from){SL={from:r.from,clean:SL.clean,cur:0,upto:0,hold:[]};slSave();xMore=true;cardSoon(200)}
   else{SL.upto=Math.max(SL.upto,sent.upto);n+=salesTake(r.rows);SL.cur=r.cur;xMore=!!r.more||sent.left>0;slSave();if(xMore)cardSoon(200)}
  }catch(e){load();xState='off';saveError='The sales from the other devices could not be saved here. '+(e.name==='QuotaExceededError'?'The device is full.':e.message);n=1}
@@ -1498,7 +1513,7 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='a6e830a8547f',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
+const BUILD='e2d45c97143b',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
 function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:untold();sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
  el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syGet?'Getting it…':syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
@@ -1549,6 +1564,20 @@ function bring(){if(!OLDKEY)return;const old=Object.keys(localStorage).filter(k=
  for(const e of [...old].reverse())if(e.type==='void'&&!dead.has(e.id))e.refs.forEach(r=>dead.add(r));
  old.filter(e=>['item','stock','setting'].includes(e.type)&&!dead.has(e.id)).forEach(e=>localStorage.setItem(KEY+e.id,JSON.stringify({...e,seed:true})));load()}
 try{if(!EV.length){bring();seed()}else{names();crew()}closeFree()}catch(e){saveError='This browser does not allow saving. Nothing will be kept.'}draw();picLoad();sync();loginStart();addEventListener('online',()=>{waitS=0;sync()});
+
+/* ----- The menu in the corner ----- the same in the till, Members, Reports and Wages. It asks the other page first, so nobody ends up on an empty page without internet. The till itself also opens without. */
+{const HERE='till',UP='./',PG=[['till','','🍺','SDG Till','Sell, tabs and league night'],['members','members/','🪪','Members','Who is a member, who to remind'],['reports','reports/','📊','Reports','Day, week and month'],['wages','wages/','🕒','Wages','Who worked, and when'],['staff','staff/','🔑','Staff','Who may open what']];
+ const mb=document.getElementById('mb'),mn=document.createElement('div');mn.id='mn';mn.hidden=true;document.body.append(mn);let going=false;
+ /* What the person who is logged in may open. If the till does not know, the page itself says no. */
+ const may=k=>{try{const a=JSON.parse(localStorage.getItem('sdgtill-own1-login'))||{},n=String(AU.name||'').toLowerCase(),p=(a.staff||[]).find(x=>x.name.toLowerCase()===n);if(!p||k==='till')return true;const f=p[{members:'mem',wages:'wag',reports:'rep',staff:'adm'}[k]];return f===undefined?(k==='staff'?!!(p.inv&&p.rep):p.all!==false):f}catch(e){return true}};
+ const show=on=>{mn.hidden=!on;mb.setAttribute('aria-expanded',on);if(!on)return;going=false;mn.innerHTML='<nav aria-label="Pages">'+PG.filter(p=>p[0]===HERE||may(p[0])).map(p=>`<button data-pg="${p[0]}" ${p[0]===HERE?'aria-current="page"':''}><i>${p[2]}</i><span>${p[3]}<small>${p[4]}</small></span></button>`).join('')+'<p role="status" hidden></p></nav>';mn.querySelector('button').focus({preventScroll:true})};
+ const say=t=>{const p=mn.querySelector('p');if(p){p.textContent=t;p.hidden=!t}};
+ mb.addEventListener('click',e=>{e.stopPropagation();show(mn.hidden)});
+ mn.addEventListener('click',async e=>{e.stopPropagation();if(e.target===mn)return show(false);const t=e.target.closest('[data-pg]');if(!t||going)return;const p=PG.find(x=>x[0]===t.dataset.pg);if(p[0]===HERE)return show(false);
+  const stop=(waitKeep(),'');if(stop)return say(stop);going=true;const to=new URL(UP+p[1],location.href).href;
+  if(p[0]!=='till'){say('Opening…');const c=new AbortController(),w=setTimeout(()=>c.abort(),6000);let ok=false;try{ok=(await fetch(to,{cache:'no-store',signal:c.signal})).ok}catch(x){}clearTimeout(w);if(mn.hidden)return;if(!ok){going=false;return say('No contact. '+p[3]+' needs internet.')}}
+  location.href=to});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mn.hidden){show(false);mb.focus()}});addEventListener('pageshow',()=>show(false))}
 </script>
 </body>
 </html>

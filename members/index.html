@@ -94,9 +94,13 @@ dialog #toast{top:12px;bottom:auto}
 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kp button{min-height:58px;font-size:24px}
 header button{background:#ffffff24;color:#fff}.note{color:#fff;background:#a3260a;border-radius:10px;padding:10px 12px;font-weight:600}
 main a{color:var(--bg);font-weight:600}.foot{overflow-wrap:anywhere}
+/* The menu in the corner: from one page to another. */
+#mb{display:flex;align-items:center;gap:9px;font-weight:700;padding:4px 13px;white-space:nowrap}#mb::after{content:"";flex:none;width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg)}#mb[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+#mn{position:fixed;inset:0;z-index:70;background:#04282d99}#mn[hidden]{display:none}#mn nav{all:unset;position:absolute;left:max(8px,calc(50vw - 632px));top:68px;width:min(360px,calc(100vw - 16px));max-height:calc(100dvh - 84px);overflow:auto;box-sizing:border-box;background:#fff;border-radius:16px;padding:8px;display:grid;gap:6px;box-shadow:0 10px 34px #0008}
+#mn nav button{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:center;text-align:left;min-height:64px;padding:8px 12px;border-radius:10px;background:#fff;color:#10282c;font-size:20px;font-weight:600;line-height:1.2}#mn nav button[aria-current=page]{background:#ffcf3a;color:#10282c}#mn i{font-style:normal;font-size:26px;text-align:center}#mn small{display:block;font-size:15px;font-weight:400;color:inherit;opacity:.85}#mn p{margin:4px 8px 6px;color:#a3260a;font-weight:600}
 </style></head><body class="lock">
 <section id="login" aria-label="Log in"></section>
-<header><img src="icon-192.png" alt=""><h1>Members</h1><button class="sp" data-do="sync" id="sync">Sync</button><button data-do="me" id="me"></button></header>
+<header><button id="mb" aria-haspopup="true" aria-expanded="false" style="font-size:22px">Members</button><button class="sp" data-do="sync" id="sync">Sync</button><button data-do="me" id="me"></button></header>
 <nav aria-label="Pages"></nav>
 <main></main>
 <dialog aria-label="Member"></dialog>
@@ -193,16 +197,16 @@ async function logIn(){
   A.dev=A.dev||hex(16);keep();L.busy=true;L.msg='';loginDraw();const r=await srv({do:'login',name,pin,dev:A.dev});L.busy=false;L.pin='';
   if(!r.ok){L.msg=r.off?'No contact. This page needs internet.':(r.error||'')+(r.wait?(r.error?' ':'')+'Too many wrong tries. Wait '+mins(r.wait)+'.':'')||'It did not work. Try again.';loginDraw();return}
   A={dev:A.dev,name:r.name,token:r.token,until:Date.now()+r.left};keep();trouble='';sync()}
-function out(msg){A={dev:A.dev,name:A.name};keep();L={name:A.name||'',pin:'',msg:msg||'',busy:false};draw()}
+function out(msg){A={dev:A.dev,name:A.name,refused:A.till?A.token:A.refused};keep();L={name:A.name||'',pin:'',msg:msg||'',busy:false};draw()}
 /* ----- get the members ----- */
 async function sync(){
   if(busy||!inNow())return;busy=true;draw();const t=A.token,r=await srv({do:'members',token:t});busy=false;if(A.token!==t)return;
   if(r.ok&&Array.isArray(r.rows)){A.data={rows:r.rows,swine:r.swine||{},sold:r.sold||[]};A.at=Date.now();keep();trouble=''}
   else if(r.out)return out('Log in again.');
-  else if(r.no){srv({do:'logout',token:t});return out('This page is only for those with Yes under Sees all in Till Staff.')}
+  else if(r.no){if(!A.till)srv({do:'logout',token:t});return out('Members is not open for you. It is ticked on the page Staff.')}
   else trouble=r.off?'No contact right now.'+(A.data?' You see the members from last time.':''):r.busy?'The member sheet does not answer. Try again in a while.':'Till Login must be updated before this page works.';
   draw()}
-const acts={sync,open:d=>open(d.n),close:()=>dlg.close(),me:()=>pop(`<div class="row"><h2>${esc(A.name)}</h2><button class="sp" data-do="close">Close</button></div><p style="margin:12px 0">You are logged in until 04:00. When you log out, the members are removed from this device.</p><button class="go" data-do="out">Log out</button>`),out:()=>{srv({do:'logout',token:A.token});dlg.close();out()}};
+const acts={sync,open:d=>open(d.n),close:()=>dlg.close(),me:()=>pop(`<div class="row"><h2>${esc(A.name)}</h2><button class="sp" data-do="close">Close</button></div><p style="margin:12px 0">${A.till?'You came in with your login from the till. Log out in the till.':'You are logged in until 04:00. When you log out, the members are removed from this device.'}</p>${A.till?'':'<button class="go" data-do="out">Log out</button>'}`),out:()=>{srv({do:'logout',token:A.token});dlg.close();out()}};
 document.addEventListener('click',ev=>{
   if(ev.target===dlg)return dlg.close();const x=ev.target.closest('button');if(!x)return;const d=x.dataset;
   if(d.k)key(d.k);else if(d.do)acts[d.do](d);else if(d.go)go(d.go);else if(d.f){S.f=d.f;if(S.page!=='members'){S.q='';go('members')}else draw()}});
@@ -211,6 +215,21 @@ document.addEventListener('submit',ev=>{ev.preventDefault();logIn()});
 document.addEventListener('keydown',ev=>{if(inNow()||ev.target.id==='lname'||ev.ctrlKey||ev.metaKey)return;if(/^\d$/.test(ev.key))key(ev.key);else if(ev.key==='Backspace')key('d')});
 const fresh=()=>{if(!inNow()){if(!document.body.classList.contains('lock'))out()}else if(!document.hidden&&Date.now()-(A.at||0)>3e5&&!dlg.open)sync()};
 document.addEventListener('visibilitychange',fresh);setInterval(fresh,6e4);
+{const t=(()=>{try{return JSON.parse(localStorage.getItem('sdgtill-own1-login'))||{}}catch{return{}}})();if(A.till&&t.token!==A.token)A={dev:A.dev,name:A.name};if(!inNow()&&t.token&&Date.now()<t.until&&t.token!==A.refused)A={dev:A.dev,name:t.name,token:t.token,until:t.until,till:1};keep();L.name=A.name||''}
 if(A.token&&!inNow())out();else{draw();sync()}
+/* ----- The menu in the corner ----- the same in the till, Members, Reports and Wages. It asks the other page first, so nobody ends up on an empty page without internet. The till itself also opens without. */
+{const HERE='members',UP='../',PG=[['till','','🍺','SDG Till','Sell, tabs and league night'],['members','members/','🪪','Members','Who is a member, who to remind'],['reports','reports/','📊','Reports','Day, week and month'],['wages','wages/','🕒','Wages','Who worked, and when'],['staff','staff/','🔑','Staff','Who may open what']];
+ const mb=document.getElementById('mb'),mn=document.createElement('div');mn.id='mn';mn.hidden=true;document.body.append(mn);let going=false;
+ /* What the person who is logged in may open. If the till does not know, the page itself says no. */
+ const may=k=>{try{const a=JSON.parse(localStorage.getItem('sdgtill-own1-login'))||{},n=String(A.name||'').toLowerCase(),p=(a.staff||[]).find(x=>x.name.toLowerCase()===n);if(!p||k==='till')return true;const f=p[{members:'mem',wages:'wag',reports:'rep',staff:'adm'}[k]];return f===undefined?(k==='staff'?!!(p.inv&&p.rep):p.all!==false):f}catch(e){return true}};
+ const show=on=>{mn.hidden=!on;mb.setAttribute('aria-expanded',on);if(!on)return;going=false;mn.innerHTML='<nav aria-label="Pages">'+PG.filter(p=>p[0]===HERE||may(p[0])).map(p=>`<button data-pg="${p[0]}" ${p[0]===HERE?'aria-current="page"':''}><i>${p[2]}</i><span>${p[3]}<small>${p[4]}</small></span></button>`).join('')+'<p role="status" hidden></p></nav>';mn.querySelector('button').focus({preventScroll:true})};
+ const say=t=>{const p=mn.querySelector('p');if(p){p.textContent=t;p.hidden=!t}};
+ mb.addEventListener('click',e=>{e.stopPropagation();show(mn.hidden)});
+ mn.addEventListener('click',async e=>{e.stopPropagation();if(e.target===mn)return show(false);const t=e.target.closest('[data-pg]');if(!t||going)return;const p=PG.find(x=>x[0]===t.dataset.pg);if(p[0]===HERE)return show(false);
+  const stop='';if(stop)return say(stop);going=true;const to=new URL(UP+p[1],location.href).href;
+  if(p[0]!=='till'){say('Opening…');const c=new AbortController(),w=setTimeout(()=>c.abort(),6000);let ok=false;try{ok=(await fetch(to,{cache:'no-store',signal:c.signal})).ok}catch(x){}clearTimeout(w);if(mn.hidden)return;if(!ok){going=false;return say('No contact. '+p[3]+' needs internet.')}}
+  location.href=to});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mn.hidden){show(false);mb.focus()}});addEventListener('pageshow',()=>show(false))}
+
 }
 </script></body></html>

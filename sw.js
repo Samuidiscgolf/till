@@ -14,6 +14,10 @@ self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url),page=q.mode
  if(u.pathname.startsWith(new URL('members/',registration.scope).pathname))return;
  /* The same for the report page in the folder reports/. */
  if(u.pathname.startsWith(new URL('reports/',registration.scope).pathname))return;
+ /* And the wages page in the folder wages/. */
+ if(u.pathname.startsWith(new URL('wages/',registration.scope).pathname))return;
+ /* And the staff page in the folder staff/. */
+ if(u.pathname.startsWith(new URL('staff/',registration.scope).pathname))return;
  /* What Sync asks for goes straight to the internet. */
  if(!page&&(/\/v\/[a-f0-9]+\.html$/.test(u.pathname)||u.pathname.endsWith('/version.txt')))return;
  const open=caches.open(NAME),key=page?'./':q;

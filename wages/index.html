@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SDG Wages</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b5d66">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SDG Wages">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light;--bg:#0b5d66;--ink:#10282c;--soft:#e3f1f0;--mute:#47636a;--hot:#c93411;--sun:#ffcf3a;--line:#bcd6d6;--ok:#1c6b3a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Barlow,Roboto,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1,h2{line-height:1.1;font-weight:700}h1{font-size:26px}h2{font-size:24px;overflow-wrap:anywhere}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:10px;background:var(--soft);padding:8px 14px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #7a5b00;outline-offset:2px}button:disabled{opacity:.4;cursor:default}
+input{width:100%;min-height:52px;border:1px solid #6d8f93;border-radius:10px;background:#fff;padding:8px 12px}
+small{display:block;font-size:15px;font-weight:400;color:var(--mute)}
+header{max-width:1000px;margin:auto;padding:12px 16px;color:#fff;display:flex;gap:10px;align-items:center}header button{background:#ffffff24;color:#fff}.sp{margin-left:auto}#mb{font-size:23px}
+main{max-width:1000px;margin:auto;padding:0 16px 24px;display:grid;gap:14px}
+.box{background:#fff;border-radius:16px;padding:16px}
+.step{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center;text-align:center;color:#fff}.step button{background:#ffffff24;color:#fff;font-size:24px;padding:0}.step b{font-size:21px;line-height:1.2}
+.ppl{display:grid;gap:14px;align-items:start}@media(min-width:760px){.ppl{grid-template-columns:1fr 1fr}}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}.seg button{padding:8px 4px}.seg [aria-pressed=true]{background:var(--ink);color:#fff}
+.tm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}label{display:grid;gap:4px;font-weight:600}.tm input{font-size:20px}
+.ot{display:grid;grid-template-columns:1fr 48px 74px 48px;gap:6px;align-items:center;margin-top:12px;font-weight:600}.ot b{text-align:center;font-size:20px}.ot button{padding:0;font-size:22px}
+.by{margin-top:10px}.go{background:var(--hot);color:#fff}.big{width:100%;min-height:58px;font-size:20px}.big.ok{background:var(--ok);color:#fff;opacity:1}
+table{border-collapse:collapse;width:100%;margin-top:8px}td,th{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}th{font-size:15px;color:var(--mute);font-weight:600}
+.miss{background:var(--sun);border-radius:12px;padding:10px 12px;margin-top:12px;font-weight:600}.miss div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.miss button{background:#fff}
+.note{color:#fff;background:#a3260a;border-radius:10px;padding:10px 12px;font-weight:600}.foot{color:#fff;font-size:15px}
+.pay{margin-top:12px;width:100%}.gap{margin-top:8px}
+dialog{border:0;border-radius:18px;padding:18px;width:min(420px,calc(100vw - 24px));color:var(--ink)}dialog::backdrop{background:#050f11b0}.top{display:flex;gap:10px;align-items:center}
+#login{display:none}.lock #login{display:grid;place-items:center;min-height:100dvh;padding:16px 12px}.lock header,.lock main{display:none}
+.lg{display:grid;gap:10px;background:#fff;border-radius:18px;padding:18px;width:100%;max-width:400px}dialog .lg{padding:0}
+.msg{background:var(--sun);border-radius:10px;padding:10px 12px;font-weight:600}
+.dots{display:flex;justify-content:center;align-items:center;gap:12px;height:44px}.dots i{width:16px;height:16px;border-radius:50%;background:var(--ink)}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kp button{min-height:58px;font-size:24px}
+@media(max-width:480px){header{gap:8px;padding:10px 12px}#mb{font-size:20px}header button{padding:8px 11px}main{padding:0 12px 20px}}
+/* The menu in the corner: from one page to another. */
+#mb{display:flex;align-items:center;gap:9px;font-weight:700;padding:4px 13px;white-space:nowrap}#mb::after{content:"";flex:none;width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg)}#mb[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+#mn{position:fixed;inset:0;z-index:70;background:#04282d99}#mn[hidden]{display:none}#mn nav{all:unset;position:absolute;left:max(8px,calc(50vw - 632px));top:68px;width:min(360px,calc(100vw - 16px));max-height:calc(100dvh - 84px);overflow:auto;box-sizing:border-box;background:#fff;border-radius:16px;padding:8px;display:grid;gap:6px;box-shadow:0 10px 34px #0008}
+#mn nav button{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:center;text-align:left;min-height:64px;padding:8px 12px;border-radius:10px;background:#fff;color:#10282c;font-size:20px;font-weight:600;line-height:1.2}#mn nav button[aria-current=page]{background:#ffcf3a;color:#10282c}#mn i{font-style:normal;font-size:26px;text-align:center}#mn small{display:block;font-size:15px;font-weight:400;color:inherit;opacity:.85}#mn p{margin:4px 8px 6px;color:#a3260a;font-weight:600}
+
+</style></head><body class="lock">
+<section id="login" aria-label="Log in"></section>
+<header><button id="mb" aria-haspopup="true" aria-expanded="false">Wages</button><button class="sp" data-do="sync" id="sync">Sync</button><button data-do="me" id="me"></button></header>
+<main></main>
+<dialog aria-label="Wages"></dialog>
+<script>
+{
+/* This page holds no names and no pay. Everything comes through Till Login, after a login with name and PIN. The days are saved in the tab Till Wages. Nothing but the login pass is stored on the device. */
+const SERVER='https://script.google.com/macros/s/AKfycbymsx-UDgDvn38lW-Uf3XE4lYArT928oEcINed8sEIH5ifcsbUgkWlPWv0Dsfn0Y4kyRw/exec',KEY='sdgwages-1',TILL='sdgtill-own1-login';
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),read=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}};
+let A=read(KEY);const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
+const inNow=()=>!!A.token&&Date.now()<A.until;
+/* Someone who is logged in to the till on this device does not have to log in again. The pass still belongs to the till: this page never ends it. */
+const borrow=()=>{const t=read(TILL);if(!inNow()&&t.token&&Date.now()<t.until&&t.token!==A.refused){A={dev:A.dev,name:t.name,token:t.token,until:t.until,till:1};keep()}else if(A.till&&t.token!==A.token){A={dev:A.dev,name:A.name};keep();return borrow()}};
+let L={name:A.name||'',pin:'',msg:'',busy:false},busy=false,saving=false,trouble='';
+/* DATA = the half month that is shown. E = what is changed on the screen and not saved yet, by name, for the day that is shown. */
+let DATA=null,E={},day='',pay=null,asked=null;
+/* ----- dates, always Thai time ----- */
+const MON='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),LONG='January February March April May June July August September October November December'.split(' '),WD='Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
+const iso=ms=>new Date(ms).toISOString().slice(0,10),thai=()=>iso(Date.now()+7*36e5),ms=d=>Date.parse(d+'T00:00Z'),add=(d,n)=>iso(ms(d)+n*864e5),short=d=>+d.slice(8)+' '+MON[d.slice(5,7)-1];
+const half=d=>{const m=d.slice(0,8);return +d.slice(8)<16?[m+'01',m+'15']:[m+'16',add(add(m+'01',32).slice(0,8)+'01',-1)]};
+const baht=n=>n.toLocaleString('en-US')+' ฿',BACK=45;
+const title=d=>(d===thai()?'Today, ':d===add(thai(),-1)?'Yesterday, ':WD[new Date(ms(d)).getUTCDay()]+' ')+short(d);
+/* ----- the days ----- */
+const here=d=>(DATA?.people||[]).filter(p=>p.s<=d&&(!p.e||p.e>=d)),row=(d,n)=>DATA.rows.find(r=>r.d===d&&r.n===n),cur=n=>E[n]||row(day,n)||{w:'',a:'',b:'',o:0};
+const dirty=()=>Object.keys(E).length>0;
+const hours=x=>{if(!x.a||!x.b)return'';const m=s=>s.slice(0,2)*60+ +s.slice(3),n=m(x.b)-m(x.a);return Math.round((n<0?n+1440:n)/6)/10};
+function missing(){const[a,b]=half(day),out=[];for(let d=a;d<=b&&d<thai();d=add(d,1))if(here(d).some(p=>!row(d,p.n)))out.push(d);return out}
+/* The times someone had last, as a start. They can be changed before Save. */
+const usual=(n,w)=>DATA.rows.filter(r=>r.n===n&&r.w===w&&r.a).sort((x,y)=>x.d<y.d?1:-1)[0];
+function edit(n,ch){const old=row(day,n)||{w:'',a:'',b:'',o:0},x={...cur(n),...ch};if(ch.w){if(ch.w==='Off')Object.assign(x,{a:'',b:'',o:0});else if(!x.a&&!x.b){const u=usual(n,ch.w);if(u)Object.assign(x,{a:u.a,b:u.b})}}
+  if(['w','a','b','o'].every(k=>x[k]===old[k]))delete E[n];else E[n]={w:x.w,a:x.a,b:x.b,o:x.o};draw()}
+function card(p){const x=cur(p.n),r=row(day,p.n),n=esc(p.n),h=hours(x);
+  return`<div class="box"><h2>${n}</h2><div class="seg">${['Full day','Half day','Off'].map(w=>`<button data-n="${n}" data-w="${w}" aria-pressed="${x.w===w}">${w}</button>`).join('')}</div>${x.w&&x.w!=='Off'?`<div class="tm"><label>Start<input type="time" data-n="${n}" data-t="a" value="${esc(x.a)}"></label><label>End<input type="time" data-n="${n}" data-t="b" value="${esc(x.b)}"></label></div>${h!==''?`<small class="gap">${h} hours</small>`:''}<div class="ot"><span>Overtime</span><button data-n="${n}" data-o="-0.5" aria-label="Less overtime" ${x.o?'':'disabled'}>−</button><b>${x.o} h</b><button data-n="${n}" data-o="0.5" aria-label="More overtime">+</button></div>`:''}${E[p.n]?'<small class="by">Not saved yet</small>':r?`<small class="by">Saved by ${esc(r.by)}${r.x?', changed':''}, ${short(r.t.slice(0,10))} ${esc(r.t.slice(11))}</small>`:''}</div>`}
+function sum(){const[a,b]=half(day),P=DATA.people,M=missing(),D=n=>DATA.rows.filter(r=>r.n===n),v=r=>r.w==='Full day'?1:r.w==='Half day'?.5:0;
+  return`<div class="box"><h2>${+a.slice(8)} to ${+b.slice(8)} ${LONG[a.slice(5,7)-1]}</h2>${M.length?`<div class="miss">${M.length===1?'One day is':M.length+' days are'} not filled in<div>${M.map(d=>`<button data-day="${d}">${short(d)}</button>`).join('')}</div></div>`:''}<table><thead><tr><th>Name</th><th>Days</th><th>Overtime</th>${pay?'<th>Pay</th>':''}</tr></thead><tbody>${P.map(p=>{const y=pay?.find(z=>z.n===p.n);return`<tr><td><b>${esc(p.n)}</b></td><td>${D(p.n).reduce((s,r)=>s+v(r),0)}</td><td>${D(p.n).reduce((s,r)=>s+r.o,0)} h</td>${pay?`<td>${y&&y.sum!=null?baht(y.sum)+(y.ot?`<small>overtime ${baht(y.ot)}</small>`:''):'-'}</td>`:''}</tr>`}).join('')}</tbody></table>${pay?'<small class="gap">Pay for the half month, before advances. Overtime is counted with ${baht(DATA.hour||0)} an hour. Daily rate: the days filled in so far. Monthly salary: half the salary.</small><button class="pay" data-do="hidepay">Hide the pay</button>':DATA.boss?'<button class="pay" data-do="askpay">Show the pay</button>':''}</div>`}
+function draw(){
+  const lock=!inNow();document.body.classList.toggle('lock',lock);if(lock){$('main').innerHTML='';if($('dialog').open)$('dialog').close();loginDraw($('#login'),'SDG Wages','The same name and PIN as in the till.');return}
+  $('#me').textContent=A.name;$('#sync').textContent=busy?'Getting…':'Sync';$('#sync').disabled=busy||saving;
+  const f=document.activeElement?.dataset,at=f?.n?`[data-n="${CSS.escape(f.n)}"]`+(f.w?`[data-w="${f.w}"]`:f.t?`[data-t="${f.t}"]`:`[data-o="${f.o}"]`):'';
+  const T=thai(),ready=DATA&&DATA.from===half(day)[0],P=ready?here(day):[],open=ready&&P.some(p=>!row(day,p.n)&&!E[p.n]);
+  $('main').innerHTML=`<div class="step"><button data-step="-1" aria-label="Day before" ${day<=add(T,-BACK)?'disabled':''}>‹</button><b role="status">${title(day)}</b><button data-step="1" aria-label="Day after" ${day>=T?'disabled':''}>›</button></div>${trouble?`<p class="note" role="alert">${esc(trouble)}</p>`:''}${!ready?(trouble?'':'<p class="foot">Getting the days…</p>'):P.length?`<div class="ppl">${P.map(card).join('')}</div><button class="big ${dirty()?'go':open?'':'ok'}" data-do="save" ${saving||!dirty()?'disabled':''}>${saving?'Saving…':dirty()?'Save the day':open?'Choose for each person':'✓ Saved'}</button>`:'<div class="box"><h2>Nobody worked here then</h2></div>'}${ready?sum():''}`;
+  if(at)$(at)?.focus({preventScroll:true})}
+function go(d){if(saving)return;if(dirty()){trouble='Save the day first, or tap Sync to drop the changes.';draw();scrollTo(0,0);return}trouble='';day=d;if(!DATA||DATA.from!==half(d)[0]){pay=null;DATA=null;draw();sync()}else draw();scrollTo(0,0)}
+/* ----- log in ----- */
+const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function srv(q){const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);try{const r=await fetch(SERVER,{method:'POST',body:JSON.stringify({app:'sdgtill',...q}),signal:c.signal,credentials:'omit'});return JSON.parse(await r.text())}catch{return{ok:false,off:true}}finally{clearTimeout(t)}}
+const mins=ms=>{const m=Math.ceil(ms/6e4);return m<60?m+(m===1?' minute':' minutes'):m<2880?Math.ceil(m/60)+' hours':Math.ceil(m/1440)+' days'};
+function loginDraw(el,head,sub){const typing=document.activeElement?.id==='lname',at=typing?$('#lname').selectionStart:0;
+  el.innerHTML=`<form class="lg" autocomplete="off">${asked?`<div class="top"><h2>${head}</h2><button type="button" class="sp" data-do="close">Close</button></div>`:`<h1>${head}</h1>`}<small>${sub}</small>${L.msg?`<div class="msg" role="alert">${esc(L.msg)}</div>`:''}${asked?'':`<label for="lname">Name<input id="lname" value="${esc(L.name)}" autocomplete="off" autocapitalize="words" maxlength="40"></label>`}<div class="dots" role="status" aria-label="${L.pin.length} numbers typed">${'<i></i>'.repeat(L.pin.length)||'<small>'+(L.busy?'Wait…':'Your PIN')+'</small>'}</div><div class="kp">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-k="${n}">${n}</button>`).join('')}<button type="button" data-k="c" style="font-size:17px">Clear</button><button type="button" data-k="0">0</button><button type="button" data-k="d" aria-label="Take away the last number">⌫</button></div>${asked?'':'<button class="go">Log in</button>'}</form>`;
+  if(typing&&$('#lname')){$('#lname').focus();$('#lname').setSelectionRange(at,at)}}
+const pinDraw=()=>asked?loginDraw($('dialog'),'Show the pay',`PIN for ${esc(A.name)}`):draw();
+function key(k){if(L.busy)return;if(k==='c')L.pin='';else if(k==='d')L.pin=L.pin.slice(0,-1);else if(L.pin.length<4)L.pin+=k;if(/\d/.test(k)&&L.pin.length===4&&(asked||L.name.trim()))asked?showPay():logIn();else pinDraw()}
+const why=r=>r.off?'No contact. This page needs internet.':(r.error||'')+(r.wait?(r.error?' ':'')+'Too many wrong tries. Wait '+mins(r.wait)+'.':'')||'It did not work. Try again.';
+async function logIn(){const name=L.name.trim(),pin=L.pin;if(L.busy||pin.length<4)return;if(!name){L.msg='Type your name too.';draw();return}
+  A.dev=A.dev||hex(16);keep();L.busy=true;L.msg='';draw();const r=await srv({do:'login',name,pin,dev:A.dev});L.busy=false;L.pin='';
+  if(!r.ok){L.msg=why(r);draw();return}
+  A={dev:A.dev,name:r.name,token:r.token,until:Date.now()+r.left};keep();start()}
+/* The pay asks for the PIN every time, because the tablet at the bar can be logged in with someone else's name. It is never kept. */
+async function showPay(){const pin=L.pin,me=A.token,[from,to]=half(day);A.dev=A.dev||hex(16);keep();L.busy=true;L.msg='';L.pin='';pinDraw();
+  const r=await srv({do:'login',name:A.name,pin,dev:A.dev});if(!r.ok){L.busy=false;L.msg=why(r);if(asked)pinDraw();return}
+  const w=await srv({do:'wages',token:r.token,from,to,pay:1});srv({do:'logout',token:r.token});L.busy=false;
+  if(!asked||A.token!==me||half(day)[0]!==from)return;if(!w.ok||!w.pay){L.msg=w.ok?'The pay is not open for you. It is ticked on the page Staff.':why(w);pinDraw();return}
+  pay=w.pay;asked=null;$('dialog').close();draw()}
+function out(msg){const no=A.till?A.token:A.refused;A={dev:A.dev,name:A.name,refused:no};DATA=null;E={};pay=null;asked=null;keep();L={name:A.name||'',pin:'',msg:msg||'',busy:false};draw()}
+/* ----- get and save ----- */
+function took(r,t){if(A.token!==t)return false;if(r.ok&&Array.isArray(r.rows)){trouble='';return true}
+  if(r.out){out('Log in again.');return false}if(r.no){if(!A.till)srv({do:'logout',token:t});out('Wages is not open for you. It is ticked on the page Staff.');return false}
+  trouble=r.off?'No contact right now. Nothing is lost, try again.':r.error&&!r.busy?r.error:r.busy?'The sheet does not answer. Try again in a while.':'Till Login must be updated before this page works.';return false}
+async function sync(){if(busy||saving||!inNow())return;busy=true;draw();const t=A.token,[from,to]=half(day),r=await srv({do:'wages',token:t,from,to});busy=false;if(took(r,t)&&half(day)[0]===from)DATA=r;draw();if(inNow()&&!trouble&&half(day)[0]!==from)sync()}
+async function save(){if(saving||!dirty())return;const bad=Object.keys(E).find(n=>!E[n].a!==!E[n].b||E[n].a&&E[n].a===E[n].b);if(bad){trouble=bad+': fill in both Start and End, and not the same time.';draw();scrollTo(0,0);return}
+  saving=true;trouble='';draw();const t=A.token,[from,to]=half(day),r=await srv({do:'wages',token:t,from,to,rows:Object.keys(E).map(n=>({d:day,n,...E[n]}))});saving=false;
+  if(took(r,t)){DATA=r;E={};pay=null}else if(trouble)trouble='Not saved. '+trouble;draw();if(trouble)scrollTo(0,0)}
+function start(){borrow();day=thai();DATA=null;E={};pay=null;trouble='';draw();sync()}
+const dlg=$('dialog'),acts={sync:()=>{E={};trouble='';sync()},save,close:()=>dlg.close(),hidepay:()=>{pay=null;draw()},askpay:()=>{asked=1;L.pin='';L.msg='';pinDraw();dlg.showModal()},
+  me:()=>{dlg.innerHTML=`<div class="top"><h2>${esc(A.name)}</h2><button class="sp" data-do="close">Close</button></div><p style="margin:12px 0">${A.till?'You came in with your login from the till. Log out in the till.':'You are logged in until 04:00.'}</p>${A.till?'':'<button class="go" data-do="out">Log out</button>'}`;dlg.showModal()},out:()=>{srv({do:'logout',token:A.token});dlg.close();out()}};
+dlg.addEventListener('close',()=>{asked=null;L.pin='';L.msg=''});
+document.addEventListener('click',ev=>{if(ev.target===dlg)return dlg.close();const x=ev.target.closest('button');if(!x)return;const d=x.dataset;
+  if(d.k)key(d.k);else if(d.do)acts[d.do]();else if(saving)return;else if(d.step)go(add(day,+d.step));else if(d.day)go(d.day);else if(d.w)edit(d.n,{w:d.w});else if(d.o)edit(d.n,{o:Math.min(12,Math.max(0,cur(d.n).o+ +d.o))})});
+/* A time is taken when the field is left. Drawing while someone picks the hour would close the clock on a phone. */
+document.addEventListener('input',ev=>{const d=ev.target.dataset;if(ev.target.id==='lname')L.name=ev.target.value;else if(d.t){const old=cur(d.n);E[d.n]={w:old.w,a:old.a,b:old.b,o:old.o,[d.t]:ev.target.value};const g=$('[data-do=save]');if(g){g.disabled=false;g.className='big go';g.textContent='Save the day'}}});
+document.addEventListener('focusout',ev=>{const d=ev.target.dataset;if(d?.t)setTimeout(()=>{if(E[d.n]&&!document.activeElement?.dataset?.t)edit(d.n,{})})});
+document.addEventListener('submit',ev=>{ev.preventDefault();if(!asked)logIn()});
+document.addEventListener('keydown',ev=>{if(inNow()&&!asked||ev.target.id==='lname'||ev.ctrlKey||ev.metaKey)return;if(/^\d$/.test(ev.key))key(ev.key);else if(ev.key==='Backspace')key('d')});
+let seen=Date.now();const fresh=()=>{if(!inNow()){if(!document.body.classList.contains('lock'))out()}else if(!document.hidden&&Date.now()-seen>3e5&&!dirty()&&!dlg.open&&!document.activeElement?.dataset?.t){seen=Date.now();sync()}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pay){pay=null;draw()}}else fresh()});setInterval(fresh,6e4);
+addEventListener('beforeunload',ev=>{if(dirty())ev.preventDefault()});
+if(A.token&&!A.till&&!inNow())out();start();
+/* ----- The menu in the corner ----- the same in the till, Members, Reports and Wages. It asks the other page first, so nobody ends up on an empty page without internet. The till itself also opens without. */
+{const HERE='wages',UP='../',PG=[['till','','🍺','SDG Till','Sell, tabs and league night'],['members','members/','🪪','Members','Who is a member, who to remind'],['reports','reports/','📊','Reports','Day, week and month'],['wages','wages/','🕒','Wages','Who worked, and when'],['staff','staff/','🔑','Staff','Who may open what']];
+ const mb=document.getElementById('mb'),mn=document.createElement('div');mn.id='mn';mn.hidden=true;document.body.append(mn);let going=false;
+ /* What the person who is logged in may open. If the till does not know, the page itself says no. */
+ const may=k=>{try{const a=JSON.parse(localStorage.getItem('sdgtill-own1-login'))||{},n=String(A.name||'').toLowerCase(),p=(a.staff||[]).find(x=>x.name.toLowerCase()===n);if(!p||k==='till')return true;const f=p[{members:'mem',wages:'wag',reports:'rep',staff:'adm'}[k]];return f===undefined?(k==='staff'?!!(p.inv&&p.rep):p.all!==false):f}catch(e){return true}};
+ const show=on=>{mn.hidden=!on;mb.setAttribute('aria-expanded',on);if(!on)return;going=false;mn.innerHTML='<nav aria-label="Pages">'+PG.filter(p=>p[0]===HERE||may(p[0])).map(p=>`<button data-pg="${p[0]}" ${p[0]===HERE?'aria-current="page"':''}><i>${p[2]}</i><span>${p[3]}<small>${p[4]}</small></span></button>`).join('')+'<p role="status" hidden></p></nav>';mn.querySelector('button').focus({preventScroll:true})};
+ const say=t=>{const p=mn.querySelector('p');if(p){p.textContent=t;p.hidden=!t}};
+ mb.addEventListener('click',e=>{e.stopPropagation();show(mn.hidden)});
+ mn.addEventListener('click',async e=>{e.stopPropagation();if(e.target===mn)return show(false);const t=e.target.closest('[data-pg]');if(!t||going)return;const p=PG.find(x=>x[0]===t.dataset.pg);if(p[0]===HERE)return show(false);
+  const stop=dirty()?'Save the day first.':'';if(stop)return say(stop);going=true;const to=new URL(UP+p[1],location.href).href;
+  if(p[0]!=='till'){say('Opening…');const c=new AbortController(),w=setTimeout(()=>c.abort(),6000);let ok=false;try{ok=(await fetch(to,{cache:'no-store',signal:c.signal})).ok}catch(x){}clearTimeout(w);if(mn.hidden)return;if(!ok){going=false;return say('No contact. '+p[3]+' needs internet.')}}
+  location.href=to});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mn.hidden){show(false);mb.focus()}});addEventListener('pageshow',()=>show(false))}
+
+}
+</script></body></html>

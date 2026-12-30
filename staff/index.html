@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SDG Staff</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b5d66">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SDG Staff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light;--bg:#0b5d66;--ink:#10282c;--soft:#e3f1f0;--mute:#47636a;--hot:#c93411;--sun:#ffcf3a;--line:#bcd6d6;--ok:#1c6b3a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Barlow,Roboto,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1,h2{line-height:1.1;font-weight:700}h1{font-size:26px}h2{font-size:24px;overflow-wrap:anywhere}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:10px;background:var(--soft);padding:8px 14px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #7a5b00;outline-offset:2px}button:disabled{opacity:.4;cursor:default}
+input{width:100%;min-height:52px;border:1px solid #6d8f93;border-radius:10px;background:#fff;padding:8px 12px}
+small{display:block;font-size:15px;font-weight:400;color:var(--mute)}
+header{max-width:1000px;margin:auto;padding:12px 16px;color:#fff;display:flex;gap:10px;align-items:center}header button{background:#ffffff24;color:#fff}.sp{margin-left:auto}#mb{font-size:23px}
+main{max-width:1000px;margin:auto;padding:0 16px 24px;display:grid;gap:14px}
+.box{background:#fff;border-radius:16px;padding:16px}
+.step{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center;text-align:center;color:#fff}.step button{background:#ffffff24;color:#fff;font-size:24px;padding:0}.step b{font-size:21px;line-height:1.2}
+.ppl{display:grid;gap:14px;align-items:start}@media(min-width:760px){.ppl{grid-template-columns:1fr 1fr}}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}.seg button{padding:8px 4px}.seg [aria-pressed=true]{background:var(--ink);color:#fff}
+.tm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}label{display:grid;gap:4px;font-weight:600}.tm input{font-size:20px}
+.ot{display:grid;grid-template-columns:1fr 48px 74px 48px;gap:6px;align-items:center;margin-top:12px;font-weight:600}.ot b{text-align:center;font-size:20px}.ot button{padding:0;font-size:22px}
+.by{margin-top:10px}.go{background:var(--hot);color:#fff}.big{width:100%;min-height:58px;font-size:20px}.big.ok{background:var(--ok);color:#fff;opacity:1}
+table{border-collapse:collapse;width:100%;margin-top:8px}td,th{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}th{font-size:15px;color:var(--mute);font-weight:600}
+.miss{background:var(--sun);border-radius:12px;padding:10px 12px;margin-top:12px;font-weight:600}.miss div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.miss button{background:#fff}
+.note{color:#fff;background:#a3260a;border-radius:10px;padding:10px 12px;font-weight:600}.foot{color:#fff;font-size:15px}
+.pay{margin-top:12px;width:100%}.gap{margin-top:8px}
+dialog{border:0;border-radius:18px;padding:18px;width:min(420px,calc(100vw - 24px));color:var(--ink)}dialog::backdrop{background:#050f11b0}.top{display:flex;gap:10px;align-items:center}
+#login{display:none}.lock #login{display:grid;place-items:center;min-height:100dvh;padding:16px 12px}.lock header,.lock main{display:none}
+.lg{display:grid;gap:10px;background:#fff;border-radius:18px;padding:18px;width:100%;max-width:400px}dialog .lg{padding:0}
+.msg{background:var(--sun);border-radius:10px;padding:10px 12px;font-weight:600}
+.dots{display:flex;justify-content:center;align-items:center;gap:12px;height:44px}.dots i{width:16px;height:16px;border-radius:50%;background:var(--ink)}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kp button{min-height:58px;font-size:24px}
+@media(max-width:480px){header{gap:8px;padding:10px 12px}#mb{font-size:20px}header button{padding:8px 11px}main{padding:0 12px 20px}}
+.tk{display:grid;gap:6px;margin-top:12px}.tk button{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;text-align:left;min-height:58px;line-height:1.2;padding:7px 12px}.tk i{width:30px;height:30px;border-radius:8px;border:2px solid #6d8f93;background:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:20px;color:#fff}.tk [aria-checked=true] i{background:var(--ok);border-color:var(--ok)}
+.hd{display:flex;justify-content:space-between;gap:10px;align-items:center}.pill{border-radius:8px;padding:2px 9px;font-size:15px;font-weight:600;background:var(--soft);white-space:nowrap}.pill.off{background:var(--sun)}.wide{width:100%;margin-top:10px}.good{background:var(--ok);color:#fff;border-radius:10px;padding:10px 12px;font-weight:600}
+/* The menu in the corner: from one page to another. */
+#mb{display:flex;align-items:center;gap:9px;font-weight:700;padding:4px 13px;white-space:nowrap}#mb::after{content:"";flex:none;width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg)}#mb[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+#mn{position:fixed;inset:0;z-index:70;background:#04282d99}#mn[hidden]{display:none}#mn nav{all:unset;position:absolute;left:max(8px,calc(50vw - 632px));top:68px;width:min(360px,calc(100vw - 16px));max-height:calc(100dvh - 84px);overflow:auto;box-sizing:border-box;background:#fff;border-radius:16px;padding:8px;display:grid;gap:6px;box-shadow:0 10px 34px #0008}
+#mn nav button{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:center;text-align:left;min-height:64px;padding:8px 12px;border-radius:10px;background:#fff;color:#10282c;font-size:20px;font-weight:600;line-height:1.2}#mn nav button[aria-current=page]{background:#ffcf3a;color:#10282c}#mn i{font-style:normal;font-size:26px;text-align:center}#mn small{display:block;font-size:15px;font-weight:400;color:inherit;opacity:.85}#mn p{margin:4px 8px 6px;color:#a3260a;font-weight:600}
+
+</style></head><body class="lock">
+<section id="login" aria-label="Log in"></section>
+<header><button id="mb" aria-haspopup="true" aria-expanded="false">Staff</button><button class="sp" data-do="me" id="me"></button></header>
+<main></main>
+<dialog aria-label="Staff"></dialog>
+<script>
+{
+/* Who may open what. This page holds no names and never gets a PIN. It asks for the PIN every time it is opened and keeps nothing on the device but a device number, because the tablet at the bar is shared. */
+const SERVER='https://script.google.com/macros/s/AKfycbymsx-UDgDvn38lW-Uf3XE4lYArT928oEcINed8sEIH5ifcsbUgkWlPWv0Dsfn0Y4kyRw/exec',KEY='sdgstaff-1';
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),read=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}};
+const RIGHTS=[['mem','Members','The member page'],['wag','Wages','Fill in who worked, and when'],['rep','Reports','What was sold, day, week and month'],['pay','See the pay','The pay in baht on the wages page'],['all','Everyone\'s sales and cash','In the till: all receipts, Today and the Cash page'],['inv','Inventory','Count the stock and see the reports about it'],['adm','Staff','This page: PIN and who may open what']];
+let ME=read('sdgtill-own1-login').name||read(KEY).name||'',token='',until=0,LIST=[],busy='',trouble='',good='',L={pin:'',msg:'',busy:false},np=null,at=Date.now();
+const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function srv(q){const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);try{const r=await fetch(SERVER,{method:'POST',body:JSON.stringify({app:'sdgtill',...q}),signal:c.signal,credentials:'omit'});return JSON.parse(await r.text())}catch{return{ok:false,off:true}}finally{clearTimeout(t)}}
+const mins=ms=>{const m=Math.ceil(ms/6e4);return m<60?m+(m===1?' minute':' minutes'):m<2880?Math.ceil(m/60)+' hours':Math.ceil(m/1440)+' days'};
+const why=r=>r.off?'No contact. This page needs internet.':(r.error||'')+(r.wait?(r.error?' ':'')+'Too many wrong tries. Wait '+mins(r.wait)+'.':'')||'It did not work. Try again.';
+const pad=()=>`<div class="kp">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-k="${n}">${n}</button>`).join('')}<button type="button" data-k="c" style="font-size:17px">Clear</button><button type="button" data-k="0">0</button><button type="button" data-k="d" aria-label="Take away the last number">⌫</button></div>`,dots=(p,t)=>`<div class="dots" role="status" aria-label="${p.length} numbers typed">${'<i></i>'.repeat(p.length)||`<small>${t}</small>`}</div>`;
+function draw(){const lock=!token||Date.now()>until;document.body.classList.toggle('lock',lock);
+  if(lock){$('main').innerHTML='';if($('dialog').open)$('dialog').close();const f=document.activeElement?.id==='lname',s=f?$('#lname').selectionStart:0;
+    $('#login').innerHTML=`<form class="lg" autocomplete="off"><h1>SDG Staff</h1><small>The same name and PIN as in the till. Asked for every time.</small>${L.msg?`<div class="msg" role="alert">${esc(L.msg)}</div>`:''}<label for="lname">Name<input id="lname" value="${esc(ME)}" autocomplete="off" autocapitalize="words" maxlength="40"></label>${dots(L.pin,L.busy?'Wait…':'Your PIN')}${pad()}<button class="go">Log in</button><button type="button" data-do="till">Back to the till</button></form>`;if(f){$('#lname').focus();$('#lname').setSelectionRange(s,s)}return}
+  $('#me').textContent='Log out '+ME;const a=document.activeElement?.dataset,sel=a?.r?`[data-r="${a.r}"][data-n="${CSS.escape(a.n)}"]`:'';
+  $('main').innerHTML=`${trouble?`<p class="note" role="alert">${esc(trouble)}</p>`:''}${good?`<p class="good" role="status">${esc(good)}</p>`:''}<p class="foot">Tap to turn on or off. It is saved at once. Everyone with a PIN can use the till. Without ticks they see only the till.</p><div class="ppl">${LIST.map(p=>`<div class="box"><div class="hd"><h2>${esc(p.n)}</h2><span class="pill ${p.on?'':'off'}">${p.on?'Can log in':'No PIN, cannot log in'}</span></div><div class="tk">${RIGHTS.map(([k,t,s])=>{const w=busy===p.n+'|'+k,own=k==='adm'&&p.n===ME;return`<button role="checkbox" aria-checked="${p[k]}" data-n="${esc(p.n)}" data-r="${k}" ${own||busy?'disabled':''} ${busy&&!w?'style="opacity:1"':''}><i>${p[k]?'✓':''}</i><span>${t}<small>${w?'Saving…':own?'You cannot take this away from yourself':s}</small></span></button>`}).join('')}</div><button class="wide" data-pin="${esc(p.n)}">${p.on?'Change the PIN':'Give a PIN'}</button></div>`).join('')}</div><button data-do="add">+ Add a person</button><p class="foot">Discount, league fee and the button Cash to are in the tab Till Staff in the sheet. To stop someone, take away the PIN there.</p>`;
+  if(sel)$(sel)?.focus({preventScroll:true})}
+function off(msg){if(token)srv({do:'logout',token});token='';LIST=[];np=null;trouble=good='';L={pin:'',msg:msg||'',busy:false};draw()}
+async function logIn(){const name=ME.trim(),pin=L.pin;if(L.busy||pin.length<4)return;if(!name){L.msg='Type your name too.';draw();return}
+  const dev=read(KEY).dev||hex(16);L.busy=true;L.msg='';L.pin='';draw();const r=await srv({do:'login',name,pin,dev});
+  if(!r.ok){L.busy=false;L.msg=why(r);draw();return}
+  const s=await srv({do:'staff',token:r.token});L.busy=false;if(!s.ok){srv({do:'logout',token:r.token});L.msg=s.no?'Staff is not open for you.':s.out||s.off||s.error?why(s):'Till Login must be updated before this page works.';draw();return}
+  try{localStorage.setItem(KEY,JSON.stringify({dev,name:r.name}))}catch{}ME=r.name;token=r.token;until=Date.now()+Math.min(r.left,6e5);LIST=s.staff;trouble=good='';draw()}
+/* One change at a time. What the sheet answers is what is shown. */
+async function change(q,key,done){if(busy)return false;busy=key;trouble=good='';draw();const r=await srv({do:'staff',token,...q});busy='';until=Date.now()+6e5;
+  if(r.ok){LIST=r.staff;good=done;draw();return true}
+  if(r.out||r.no){off(r.out?'Log in again.':'Staff is not open for you.');return false}trouble='Not saved. '+why(r);draw();return false}
+const dlg=$('dialog'),pinDraw=()=>{dlg.innerHTML=`<div class="lg"><div class="top"><h2>New PIN for ${esc(np.n)}</h2><button class="sp" data-do="close">Close</button></div>${np.msg?`<div class="msg" role="alert">${esc(np.msg)}</div>`:''}<small>${np.first?'Type it once more.':'4 numbers, not an easy one like 1234. '+(np.n===ME?'You must log in again after this.':'They must log in again with the new one.')}</small>${dots(np.pin,np.busy?'Saving…':np.first?'Once more':'New PIN')}${pad()}</div>`};
+async function pinKey(){if(np.pin.length<4)return pinDraw();if(!np.first){np.first=np.pin;np.pin='';np.msg='';return pinDraw()}if(np.first!==np.pin){np.first='';np.pin='';np.msg='Not the same. Start again.';return pinDraw()}
+  const n=np.n,pin=np.pin;np.busy=true;np.pin='';pinDraw();const ok=await change({set:{n,ch:{pin}}},n+'|pin',n+' has a new PIN.');if(!np)return;if(ok){dlg.close();if(n===ME)off('Log in with your new PIN.')}else{np={n,pin:'',first:'',msg:trouble};trouble='';pinDraw()}}
+function key(k){const o=np||L;if(o.busy)return;if(k==='c')o.pin='';else if(k==='d')o.pin=o.pin.slice(0,-1);else if(o.pin.length<4)o.pin+=k;if(np)pinKey();else if(/\d/.test(k)&&L.pin.length===4&&ME.trim())logIn();else draw()}
+const acts={me:()=>off(),close:()=>dlg.close(),till:()=>{location.href='../'},add:()=>{dlg.innerHTML='<form class="lg" id="addf"><div class="top"><h2>Add a person</h2><button type="button" class="sp" data-do="close">Close</button></div><label for="newn">Name<input id="newn" autocomplete="off" autocapitalize="words" maxlength="30"></label><small>The name must be spelled as in the customer list, for the staff discount to work.</small><button class="go">Add</button></form>';dlg.showModal();$('#newn').focus()}};
+dlg.addEventListener('close',()=>{np=null});
+document.addEventListener('click',ev=>{if(ev.target===dlg)return dlg.close();const x=ev.target.closest('button');if(!x)return;const d=x.dataset;at=Date.now();
+  if(d.k)key(d.k);else if(d.do)acts[d.do]();else if(d.pin){np={n:d.pin,pin:'',first:'',msg:''};pinDraw();dlg.showModal()}else if(d.r){const p=LIST.find(z=>z.n===d.n),t=RIGHTS.find(z=>z[0]===d.r)[1];change({set:{n:p.n,ch:{[d.r]:!p[d.r]}}},p.n+'|'+d.r,`${p.n}: ${t} is ${p[d.r]?'off':'on'}.`)}});
+document.addEventListener('input',ev=>{if(ev.target.id==='lname')ME=ev.target.value});
+document.addEventListener('submit',async ev=>{ev.preventDefault();if(ev.target.id!=='addf')return logIn();const n=$('#newn').value.trim();if(!n)return;dlg.close();await change({add:n},'add',n+' is added. Give a PIN, then '+n+' can use the till.')});
+document.addEventListener('keydown',ev=>{if(token&&!np||ev.target.tagName==='INPUT'||ev.ctrlKey||ev.metaKey)return;if(/^\d$/.test(ev.key))key(ev.key);else if(ev.key==='Backspace')key('d')});
+/* Closed after 10 minutes without a change, and when the page is left. */
+setInterval(()=>{if(token&&Date.now()>until&&!busy)off('Closed after 10 minutes. Log in again.')},15e3);addEventListener('pagehide',()=>{if(token){navigator.sendBeacon?.(SERVER,JSON.stringify({app:'sdgtill',do:'logout',token}));token='';LIST=[];draw()}});
+draw();
+/* ----- The menu in the corner ----- the same in the till, Members, Reports and Wages. It asks the other page first, so nobody ends up on an empty page without internet. The till itself also opens without. */
+{const HERE='staff',UP='../',PG=[['till','','🍺','SDG Till','Sell, tabs and league night'],['members','members/','🪪','Members','Who is a member, who to remind'],['reports','reports/','📊','Reports','Day, week and month'],['wages','wages/','🕒','Wages','Who worked, and when'],['staff','staff/','🔑','Staff','Who may open what']];
+ const mb=document.getElementById('mb'),mn=document.createElement('div');mn.id='mn';mn.hidden=true;document.body.append(mn);let going=false;
+ /* What the person who is logged in may open. If the till does not know, the page itself says no. */
+ const may=k=>{try{const a=JSON.parse(localStorage.getItem('sdgtill-own1-login'))||{},n=String(ME||'').toLowerCase(),p=(a.staff||[]).find(x=>x.name.toLowerCase()===n);if(!p||k==='till')return true;const f=p[{members:'mem',wages:'wag',reports:'rep',staff:'adm'}[k]];return f===undefined?(k==='staff'?!!(p.inv&&p.rep):p.all!==false):f}catch(e){return true}};
+ const show=on=>{mn.hidden=!on;mb.setAttribute('aria-expanded',on);if(!on)return;going=false;mn.innerHTML='<nav aria-label="Pages">'+PG.filter(p=>p[0]===HERE||may(p[0])).map(p=>`<button data-pg="${p[0]}" ${p[0]===HERE?'aria-current="page"':''}><i>${p[2]}</i><span>${p[3]}<small>${p[4]}</small></span></button>`).join('')+'<p role="status" hidden></p></nav>';mn.querySelector('button').focus({preventScroll:true})};
+ const say=t=>{const p=mn.querySelector('p');if(p){p.textContent=t;p.hidden=!t}};
+ mb.addEventListener('click',e=>{e.stopPropagation();show(mn.hidden)});
+ mn.addEventListener('click',async e=>{e.stopPropagation();if(e.target===mn)return show(false);const t=e.target.closest('[data-pg]');if(!t||going)return;const p=PG.find(x=>x[0]===t.dataset.pg);if(p[0]===HERE)return show(false);
+  const stop='';if(stop)return say(stop);going=true;const to=new URL(UP+p[1],location.href).href;
+  if(p[0]!=='till'){say('Opening…');const c=new AbortController(),w=setTimeout(()=>c.abort(),6000);let ok=false;try{ok=(await fetch(to,{cache:'no-store',signal:c.signal})).ok}catch(x){}clearTimeout(w);if(mn.hidden)return;if(!ok){going=false;return say('No contact. '+p[3]+' needs internet.')}}
+  location.href=to});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mn.hidden){show(false);mb.focus()}});addEventListener('pageshow',()=>show(false))}
+
+}
+</script></body></html>

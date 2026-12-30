@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>if(/\/(reports|members)\//.test(location.pathname)&&navigator.serviceWorker)(async()=>{const k='sdgtill-otherpage';try{if(+sessionStorage.getItem(k)>2)return;sessionStorage.setItem(k,+sessionStorage.getItem(k)+1);const r=await navigator.serviceWorker.getRegistration();if(!r)return;await r.update();for(let i=0;i<50&&(r.installing||r.waiting);i++)await new Promise(f=>setTimeout(f,200));location.reload()}catch(e){}})()</script>
+<script>if(/\/(reports|members|wages|staff)\//.test(location.pathname)&&navigator.serviceWorker)(async()=>{const k='sdgtill-otherpage';try{if(+sessionStorage.getItem(k)>2)return;sessionStorage.setItem(k,+sessionStorage.getItem(k)+1);const r=await navigator.serviceWorker.getRegistration();if(!r)return;await r.update();for(let i=0;i<50&&(r.installing||r.waiting);i++)await new Promise(f=>setTimeout(f,200));location.reload()}catch(e){}})()</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SDG Till</title>
 <meta name="robots" content="noindex,nofollow">
@@ -180,13 +180,25 @@ main{padding:4px 8px 84px}main:has(.phbar){padding-bottom:152px}#till{padding:10
 .lg .nm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.lg .nm button{font-weight:600}.lg .nm button[aria-pressed=true]{background:var(--ink);color:#fff}
 .dots{display:flex;justify-content:center;align-items:center;gap:12px;height:44px;margin:8px 0}.dots i{width:16px;height:16px;border-radius:50%;background:var(--ink)}.dots span{color:var(--mute)}
 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.kp button{min-height:58px;font-size:24px;font-weight:600}
+/* The menu in the corner: from one page to another. */
+#mb{display:flex;align-items:center;gap:9px;font-weight:700;padding:4px 13px;white-space:nowrap}#mb::after{content:"";flex:none;width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg)}#mb[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+#mn{position:fixed;inset:0;z-index:70;background:#04282d99}#mn[hidden]{display:none}#mn nav{all:unset;position:absolute;left:max(8px,calc(50vw - 632px));top:68px;width:min(360px,calc(100vw - 16px));max-height:calc(100dvh - 84px);overflow:auto;box-sizing:border-box;background:#fff;border-radius:16px;padding:8px;display:grid;gap:6px;box-shadow:0 10px 34px #0008}
+#mn nav button{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:center;text-align:left;min-height:64px;padding:8px 12px;border-radius:10px;background:#fff;color:#10282c;font-size:20px;font-weight:600;line-height:1.2}#mn nav button[aria-current=page]{background:#ffcf3a;color:#10282c}#mn i{font-style:normal;font-size:26px;text-align:center}#mn small{display:block;font-size:15px;font-weight:400;color:inherit;opacity:.85}#mn p{margin:4px 8px 6px;color:#a3260a;font-weight:600}
+/* The league notice stands beside the menu button. On a phone the button is only the three lines. */
+#br{display:flex;gap:8px;align-items:center}#mb{font-size:23px}#hu{position:static!important;padding:2px 10px!important;white-space:nowrap}#br:has(#hu:not([hidden])){width:auto!important}
+/* On wider screens the notice takes the place of the words on the button, so nothing in the header moves when it comes. */
+@media(min-width:601px){#br{position:relative}#br:has(#hu:not([hidden])) #mb{color:transparent}#br:has(#hu:not([hidden])) #mb::before{content:"☰";position:absolute;left:12px;color:#fff;font-size:24px}#br:has(#hu:not([hidden])) #mb::after{visibility:hidden}#hu{position:absolute!important;left:46px!important;right:0!important;top:0!important;height:100%;font-size:14px;padding:2px 4px!important}}
+@media(max-width:600px){#mb{font-size:0;gap:0;padding:4px 12px}#mb::before{content:"☰";font-size:22px}#mb::after{display:none}#mn nav{top:62px}}
+@media(max-height:480px) and (max-width:950px){#mn nav{top:62px}}
+/* A narrow phone: TEST is a small mark on the menu button, and the notice borrows the place of the name while it shows. */
+@media(max-width:480px){header>.row{position:relative}.test{position:absolute;left:3px;bottom:-3px;z-index:1;font-size:10px!important;padding:0 5px!important;border-radius:5px;pointer-events:none}#br:has(#hu:not([hidden]))~#me{display:none}}
 </style>
 </head>
 <body class="lock">
 <div id="lvb" hidden></div>
 <section id="login" aria-label="Log in"></section>
 <header>
-<div class="row"><span id="br"><h1>SDG Till</h1><button data-a="hu" id="hu" hidden></button></span><span class="test" id="tst">TEST</span><button data-a="me" id="me"></button><button data-a="sync" id="sy">Sync</button><span class="sp"></span><span id="tools" class="row"></span></div>
+<div class="row"><span id="br"><button id="mb" aria-label="Menu: SDG Till" aria-haspopup="true" aria-expanded="false">SDG Till</button><button data-a="hu" id="hu" hidden></button></span><span class="test" id="tst">TEST</span><button data-a="me" id="me"></button><button data-a="sync" id="sy">Sync</button><span class="sp"></span><span id="tools" class="row"></span></div>
 <div id="fronts"></div>
 <nav id="ph" aria-label="Menu"></nav>
 </header>
@@ -1501,7 +1513,7 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='2b512024982a',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
+const BUILD='e2d45c97143b',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
 function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:untold();sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
  el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syGet?'Getting it…':syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
@@ -1552,6 +1564,20 @@ function bring(){if(!OLDKEY)return;const old=Object.keys(localStorage).filter(k=
  for(const e of [...old].reverse())if(e.type==='void'&&!dead.has(e.id))e.refs.forEach(r=>dead.add(r));
  old.filter(e=>['item','stock','setting'].includes(e.type)&&!dead.has(e.id)).forEach(e=>localStorage.setItem(KEY+e.id,JSON.stringify({...e,seed:true})));load()}
 try{if(!EV.length){bring();seed()}else{names();crew()}closeFree()}catch(e){saveError='This browser does not allow saving. Nothing will be kept.'}draw();picLoad();sync();loginStart();addEventListener('online',()=>{waitS=0;sync()});
+
+/* ----- The menu in the corner ----- the same in the till, Members, Reports and Wages. It asks the other page first, so nobody ends up on an empty page without internet. The till itself also opens without. */
+{const HERE='till',UP='./',PG=[['till','','🍺','SDG Till','Sell, tabs and league night'],['members','members/','🪪','Members','Who is a member, who to remind'],['reports','reports/','📊','Reports','Day, week and month'],['wages','wages/','🕒','Wages','Who worked, and when'],['staff','staff/','🔑','Staff','Who may open what']];
+ const mb=document.getElementById('mb'),mn=document.createElement('div');mn.id='mn';mn.hidden=true;document.body.append(mn);let going=false;
+ /* What the person who is logged in may open. If the till does not know, the page itself says no. */
+ const may=k=>{try{const a=JSON.parse(localStorage.getItem('sdgtill-own1-login'))||{},n=String(AU.name||'').toLowerCase(),p=(a.staff||[]).find(x=>x.name.toLowerCase()===n);if(!p||k==='till')return true;const f=p[{members:'mem',wages:'wag',reports:'rep',staff:'adm'}[k]];return f===undefined?(k==='staff'?!!(p.inv&&p.rep):p.all!==false):f}catch(e){return true}};
+ const show=on=>{mn.hidden=!on;mb.setAttribute('aria-expanded',on);if(!on)return;going=false;mn.innerHTML='<nav aria-label="Pages">'+PG.filter(p=>p[0]===HERE||may(p[0])).map(p=>`<button data-pg="${p[0]}" ${p[0]===HERE?'aria-current="page"':''}><i>${p[2]}</i><span>${p[3]}<small>${p[4]}</small></span></button>`).join('')+'<p role="status" hidden></p></nav>';mn.querySelector('button').focus({preventScroll:true})};
+ const say=t=>{const p=mn.querySelector('p');if(p){p.textContent=t;p.hidden=!t}};
+ mb.addEventListener('click',e=>{e.stopPropagation();show(mn.hidden)});
+ mn.addEventListener('click',async e=>{e.stopPropagation();if(e.target===mn)return show(false);const t=e.target.closest('[data-pg]');if(!t||going)return;const p=PG.find(x=>x[0]===t.dataset.pg);if(p[0]===HERE)return show(false);
+  const stop=(waitKeep(),'');if(stop)return say(stop);going=true;const to=new URL(UP+p[1],location.href).href;
+  if(p[0]!=='till'){say('Opening…');const c=new AbortController(),w=setTimeout(()=>c.abort(),6000);let ok=false;try{ok=(await fetch(to,{cache:'no-store',signal:c.signal})).ok}catch(x){}clearTimeout(w);if(mn.hidden)return;if(!ok){going=false;return say('No contact. '+p[3]+' needs internet.')}}
+  location.href=to});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mn.hidden){show(false);mb.focus()}});addEventListener('pageshow',()=>show(false))}
 </script>
 </body>
 </html>
