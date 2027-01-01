@@ -49,7 +49,7 @@ section{display:grid;gap:14px}
 .m .av{width:44px;height:44px;border-radius:50%;background:var(--bg);color:#fff;display:grid;place-items:center;font-size:16px}
 .m b{overflow-wrap:anywhere}.m .r{text-align:right}
 .pill{display:inline-block;border-radius:8px;padding:2px 9px;font-size:15px;font-weight:600;background:#fff;white-space:nowrap}
-.pill.soon{background:var(--sun)}.pill.expired{background:var(--hot);color:#fff}.pill.active,.pill.renewed,.pill.lifetime{color:var(--ok)}
+.pill.soon{background:var(--sun)}.pill.expired,.pill.wait{background:var(--hot);color:#fff}.pill.active,.pill.renewed,.pill.lifetime{color:var(--ok)}
 .owe{color:#a3260a;font-weight:600}
 .list.cols:empty{display:none}
 .chips{display:flex;gap:6px;overflow-x:auto;margin:12px -16px 0;padding:3px 16px;scrollbar-width:none}
@@ -121,20 +121,22 @@ const thai=()=>new Date(Date.now()+7*36e5).toISOString().slice(0,10);
 const baht=n=>n.toLocaleString('en-US')+' ฿',days=n=>n===0?'Last day':n+(n===1?' day':' days');
 const paid=r=>r.p===''?'':r.c&&r.c!=='THB'?r.p.toLocaleString('en-US')+' '+r.c:baht(r.p);
 /* ----- the members ----- */
-const NAMES={soon:'Ends soon',active:'Active',renewed:'Renewed',upcoming:'Starts later',lifetime:'Lifetime',expired:'Expired'};
+const NAMES={soon:'Ends soon',active:'Active',renewed:'Renewed',upcoming:'Starts later',wait:'Not paid yet',lifetime:'Lifetime',expired:'Expired'};
+/* A membership from the till that is not fully paid. The note says what is left. Nobody is a member until all of it is paid. */
+const unpaid=r=>{const m=/^Not a member yet: ([\d,]+) left/.exec(r.o||'');return m?+m[1].replace(/,/g,''):0};
 const life=r=>r.k.toLowerCase()==='lifetime';
 function people(){
   const by=new Map;(A.data?.rows||[]).forEach(r=>{const k=r.n.replace(/\s+/g,' ').toLowerCase();by.has(k)||by.set(k,[]);by.get(k).push(r)});
   return[...by.values()].map(rows=>{
     rows.sort((x,y)=>(life(y)-life(x))||(x.e<y.e?1:x.e>y.e?-1:0));
     const forever=rows.find(life),dated=rows.filter(r=>!life(r)&&r.e),on=dated.filter(r=>(!r.s||r.s<=TODAY)&&r.e>=TODAY),later=dated.filter(r=>r.s>TODAY).sort((x,y)=>x.s<y.s?-1:1);
-    const cur=forever||on[0],nxt=forever?null:later[0],r=cur||nxt||rows[0];
-    const st=forever?'lifetime':cur&&nxt?'renewed':cur?(left(cur.e)<=30?'soon':'active'):nxt?'upcoming':r.e?'expired':'';
-    return{name:r.n.replace(/\s+/g,' '),rows,cur,nxt,r,st,pdga:rows.map(x=>x.g).find(Boolean)||'',owe:rows.reduce((s,x)=>s+(x.left>0?x.left:0),0)};
+    const cur=forever||on[0],nxt=forever?null:later[0],wait=rows.find(unpaid),r=cur||nxt||wait||rows[0];
+    const st=forever?'lifetime':cur&&nxt?'renewed':cur?(left(cur.e)<=30?'soon':'active'):nxt?'upcoming':wait?'wait':r.e?'expired':'';
+    return{name:r.n.replace(/\s+/g,' '),rows,cur,nxt,r,st,pdga:rows.map(x=>x.g).find(Boolean)||'',owe:rows.reduce((s,x)=>s+(unpaid(x)||(x.left>0?x.left:0)),0)};
   }).sort((x,y)=>x.name.localeCompare(y.name));
 }
 const toRemind=()=>P.filter(p=>p.st==='soon'||p.st==='expired'&&left(p.r.e)>=-30).sort((x,y)=>x.r.e<y.r.e?-1:x.r.e>y.r.e?1:x.name.localeCompare(y.name));
-const when=p=>!p.st?'No end date in the sheet':p.st==='lifetime'?'No end date':p.st==='upcoming'?'From '+show(p.r.s):p.st==='expired'?'Ended '+show(p.r.e):'Until '+show(p.r.e);
+const when=p=>p.st==='wait'?'Not a member until all of it is paid':!p.st?'No end date in the sheet':p.st==='lifetime'?'No end date':p.st==='upcoming'?'From '+show(p.r.s):p.st==='expired'?'Ended '+show(p.r.e):'Until '+show(p.r.e);
 const pill=p=>`<span class="pill ${p.st}">${p.st==='soon'?(left(p.r.e)?days(left(p.r.e))+' left':'Last day'):NAMES[p.st]||'Check'}</span>`;
 const inits=n=>esc(n.replace(/[^\p{L}\s]/gu,'').trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase());
 const row=(p,extra='')=>`<button class="m" data-do="open" data-n="${esc(p.name)}"><span class="av">${inits(p.name)}</span><span><b>${esc(p.name)}</b><small>${esc(p.r.k)}. ${when(p)}</small>${p.owe?`<small class="owe">${baht(p.owe)} left to pay</small>`:''}${extra}</span><span class="r">${pill(p)}</span></button>`;
@@ -150,7 +152,7 @@ home(){
   const head=one?`${top[1]} memberships end on ${+top[0].slice(8)} ${LONG[top[0].slice(5,7)-1]}`:soon.length?`${soon.length} ${soon.length===1?'membership ends':'memberships end'} within 30 days`:'No membership ends within 30 days';
   const ren=n('renewed'),sub=(one?(left(top[0])?days(left(top[0]))+' left. ':'That is today. '):'')+(ren?`${ren} ${ren===1?'member has':'members have'} already renewed.`:'');
   const Y=+TODAY.slice(0,4),M0=+TODAY.slice(5,7)-1,ms=[...Array(13)].map((_,i)=>{const m=(M0+i)%12,k=Y+Math.floor((M0+i)/12)+'-'+String(m+1).padStart(2,'0');return{l:MON[m],n:by.filter(p=>p.r.e.startsWith(k)).length}}),mx=Math.max(1,...ms.map(x=>x.n));
-  const late=P.filter(p=>p.r.s&&p.r.s<=TODAY).sort((x,y)=>x.r.s<y.r.s?1:x.r.s>y.r.s?-1:0).slice(0,5);
+  const late=P.filter(p=>p.st!=='wait'&&p.r.s&&p.r.s<=TODAY).sort((x,y)=>x.r.s<y.r.s?1:x.r.s>y.r.s?-1:0).slice(0,5);
   return`<section><div class="hero"><div><h2>${head}</h2><p>${sub}</p><button class="sun" data-go="remind">See who to remind</button></div>
   <div><p style="margin:0 0 6px;font-size:16px">Memberships ending, by month</p><div class="bars">${ms.map((x,i)=>`<div class="${i?'':'now'}">${x.n?`<b>${x.n}</b>`:''}<i style="height:${x.n/mx*76}%"></i><span>${x.l}</span></div>`).join('')}</div></div></div>
   <div class="box figs"><button data-f="all"><b>${c.length}</b>members now</button><button data-f="renewed"><b>${ren}</b>already renewed</button><button data-f="upcoming"><b>${n('upcoming')}</b>start later</button><button data-f="lifetime"><b>${n('lifetime')}</b>lifetime</button></div>
