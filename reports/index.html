@@ -108,6 +108,7 @@ details{border-bottom:1px solid var(--line)}details:last-of-type{border:0}summar
 details ul{margin:0 0 12px;padding:10px 12px;list-style:none;background:var(--soft);border-radius:10px}li{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
 .tip{background:var(--sun);border-radius:12px;padding:12px 14px;font-weight:600}.tot{display:flex;justify-content:space-between;border-top:2px solid var(--ink);margin-top:8px;padding-top:10px;font-weight:700}
 .flat{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.flat:last-child{border:0}
+.left{display:flex;flex-wrap:wrap;gap:6px 22px;color:#fff;font-size:19px;padding-bottom:6px}.left b{font-variant-numeric:tabular-nums}.left .bad{background:#fff;color:#a3260a;border-radius:8px;padding:0 8px}.is{border-radius:8px;padding:2px 9px;font-weight:700;background:#dff0e3;color:var(--ok);white-space:nowrap}.is.short{background:var(--hot);color:#fff}.is.over{background:var(--sun);color:var(--ink)}.now{background:var(--soft);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;margin-top:12px;align-items:center}.now b{font-size:24px;white-space:nowrap}li.eq{border-top:1px solid var(--mute);margin-top:4px;padding-top:8px;font-weight:700}li span:last-child{white-space:nowrap}li small{display:block}.sub{font-size:17px;margin-top:16px}
 .pair{display:grid;gap:14px;align-items:start}.pair>div{display:grid;gap:14px}.wide{width:100%;margin-top:10px}
 @media(max-width:480px){header{gap:8px}header h1{font-size:22px}header img{width:38px;height:38px}header button{padding:8px 11px}.tag{white-space:nowrap;padding:1px 7px;font-size:13px}}
 @media(min-width:760px){.pair{grid-template-columns:1fr 1fr}.top2{display:grid;grid-template-columns:340px 1fr;gap:26px;align-items:end}.days{height:230px}}
@@ -130,7 +131,8 @@ const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
 const inNow=()=>!!A.token&&Date.now()<A.until;
 let L={name:A.name||'',pin:'',msg:'',busy:false},busy=false,trouble='';
 /* C = the rows, month by month. A row is: day, customer, item, group, how many, income, held for the payout, 1 = on a beer card */
-let C={},tabs=[],begins=0,test=true,at=0,all=false;
+/* K = the costs, month by month: day, out or in, amount, what for, category, 1 = paid outside the till. B = the counts: day, hour, start, from sales, pay in, pay out, should be, counted. box = what should be in the till now. */
+let K={},B={},box=null,C={},tabs=[],begins=0,test=true,at=0,all=false,allB=false;
 /* ----- dates, always Thai time ----- */
 const MON='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),LONG='January February March April May June July August September October November December'.split(' '),WD='Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
 const iso=ms=>new Date(ms).toISOString().slice(0,10),thai=()=>iso(Date.now()+7*36e5),ms=d=>Date.parse(d+'T00:00Z'),add=(d,n)=>iso(ms(d)+n*864e5),wd=d=>new Date(ms(d)).getUTCDay();
@@ -155,6 +157,22 @@ const total=(rows,f)=>rows.reduce((s,r)=>s+f(r),0);
 const within=(a,b)=>months().flatMap(m=>C[m]||[]).filter(r=>r[0]>=a&&r[0]<=b);
 const bars=(L,f)=>{const mx=Math.max(1,...L.map(x=>x[1]));return L.map(([n,v])=>`<div class="bar"><span>${esc(n)}</span><i class="c1" style="width:${Math.max(0,100*v/mx)}%"></i><b>${f(v)}</b></div>`).join('')};
 const what=(card,beers)=>[card?card.toLocaleString('en-US')+' on beer card':'',beers?plural(beers,'paid beer','paid beers'):''].filter(Boolean).join(', ');
+/* ----- the cash box and the costs, the same numbers as Cash check and Expenses in the Loyverse sheet ----- */
+const CAT={'Beer purchase':'Beer, bought','Drinks purchase':'Drinks, bought','Shop purchase':'For the shop, bought',Salary:'Salaries'},NOT=['Cash out','Ace pot payout'];
+const num=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('en-US'),thb=n=>num(n)+' ฿';
+const pickd=(M,a,b)=>months().flatMap(m=>M[m]||[]).filter(r=>r[0]>=a&&r[0]<=b);
+const off=d=>{d=Math.round(d);return d?`<span class="is ${d<0?'short':'over'}">${num(Math.abs(d))} ${d<0?'short':'over'}</span>`:'<span class="is">Exact</span>'};
+const costs=(a,b)=>pickd(K,a,b).filter(r=>!NOT.includes(r[4])).reduce((s,r)=>s+(r[1]==='in'?-r[2]:r[2]),0);
+const row=(r,one)=>`<li><span>${esc(r[3]||r[4])}${[one?'':short(r[0]),r[5]?'not from the till':''].filter(Boolean).length?`<small>${[one?'':short(r[0]),r[5]?'not from the till':''].filter(Boolean).join(', ')}</small>`:''}</span><span>${thb(r[2])}</span></li>`;
+function cashBox(a,b){
+  if(!box)return'';const t=thai(),one=a===b,L=pickd(B,a,b).slice().sort((x,y)=>x[0]+x[1]<y[0]+y[1]?1:-1),sum=L.reduce((s,x)=>s+Math.round(x[7]-x[6]),0),cut=allB?L:L.slice(0,7);
+  const here=a<=t&&t<=b&&box.sum!==null?`<div class="now"><span>Should be in the till now</span><b>${thb(box.sum)}</b></div>`:'';
+  return`<div class="box"><h2>The cash box</h2>${here}${L.length?cut.map((x,i)=>`<details ${one&&!i?'open':''}><summary><span><b>${one?'Counted '+x[1]:WD[wd(x[0])].slice(0,3)+' '+short(x[0])}</b><small>${one?'':'Counted '+x[1]+', '}${thb(x[7])}</small></span><span class="r">${off(x[7]-x[6])}</span></summary><ul><li><span>In the till at the start</span><span>${thb(x[2])}</span></li><li><span>Cash from sales</span><span>+ ${thb(x[3])}</span></li>${x[4]?`<li><span>Pay in</span><span>+ ${thb(x[4])}</span></li>`:''}<li><span>Pay out</span><span>− ${thb(x[5])}</span></li><li class="eq"><span>Should be</span><span>${thb(x[6])}</span></li><li><span>Counted</span><span>${thb(x[7])}</span></li></ul></details>`).join('')+(L.length>cut.length?`<button class="wide" data-do="allB">Show all ${L.length} counts</button>`:'')+(L.length>1?`<div class="tot"><span>All counts together</span>${off(sum)}</div>`:''):`<p style="margin-top:10px">${a<=t&&t<=b?'Not counted yet.':'The till was not counted.'}</p>`}</div>`}
+function costBox(a,b){
+  if(!box)return'';const one=a===b,R=pickd(K,a,b),out=R.filter(r=>r[1]==='out'&&!NOT.includes(r[4])),in_=R.filter(r=>r[1]==='in'&&!NOT.includes(r[4])),own=R.filter(r=>r[4]==='Cash out'),pot=R.filter(r=>r[4]==='Ace pot payout'),sgn=L=>L.reduce((s,r)=>s+(r[1]==='in'?-r[2]:r[2]),0),sum=L=>L.reduce((s,r)=>s+r[2],0);
+  const fold=(n,L,v)=>`<details><summary><span><b>${esc(n)}</b>${L.length>1?`<small>${L.length} times</small>`:`<small>${esc(L[0][3])}</small>`}</span><span class="r">${thb(v)}</span></summary><ul>${L.map(r=>row(r,one)).join('')}</ul></details>`;
+  const G=tally(out,r=>r[4],r=>r[2]);
+  return`<div class="box"><h2>Costs</h2><small>Pay out from the till, and what was paid outside the till.</small>${G.map(([n,v])=>fold(CAT[n]||n,out.filter(r=>r[4]===n),v)).join('')||'<p style="margin-top:10px">No costs.</p>'}${in_.length?fold('Pay in, money back',in_,-sum(in_)):''}${G.length||in_.length?`<div class="tot"><span>Total costs</span><span>${thb(sgn(out)+sgn(in_))}</span></div>`:''}${own.length||pot.length?`<h3 class="sub">Taken out, but not a cost</h3>${own.length?fold('Cash to the owner',own,sgn(own)):''}${pot.length?fold('Paid from the ace fund',pot,sgn(pot)):''}`:''}</div>`}
 function report(){
   const[a,b]=span(),R=within(a,b),t=thai(),in_=total(R,own),held=total(R,r=>r[6]),pot=total(R,ace);
   const start=begins?new Date(begins+7*36e5).toISOString():'',sd=start.slice(0,10);
@@ -162,7 +180,7 @@ function report(){
   let days='';
   if(a!==b){const D=[];for(let d=a;d<=b;d=add(d,1))D.push([d,total(R.filter(r=>r[0]===d),own)]);const mx=Math.max(1,...D.map(x=>x[1]));
     days=`<div><p style="color:#fff;margin:0 0 6px;font-size:16px">Day by day. Tap a day to open it.</p><div class="days ${view.k==='Month'?'m':''}">${D.map(([d,v])=>`<button data-day="${d}" class="${v?'':'zero'}" ${d>t?'disabled':''} aria-label="${WD[wd(d)]} ${short(d)}, ${baht(v)}">${view.k==='Week'&&v?`<b>${v>=1e4?(v/1000).toFixed(v%1000?1:0)+'k':v.toLocaleString('en-US')}</b>`:''}<i style="height:${Math.max(2,v/mx*76)}%"></i><span>${view.k==='Week'?WD[wd(d)].slice(0,3):+d.slice(8)}</span></button>`).join('')}</div></div>`}
-  const top=`<div class="top2"><div class="big"><b>${baht(in_)}</b><p>for the course</p></div>${days}</div>`;
+  const top=`<div class="top2"><div class="big"><b>${baht(in_)}</b><p>came in for the course</p></div>${days}</div>${box?`<p class="left"><span>Costs <b>${thb(costs(a,b))}</b></span><span>Left <b class="${in_<costs(a,b)?'bad':''}">${thb(in_-costs(a,b))}</b></span></p><div class="pair"><div>${cashBox(a,b)}</div><div>${costBox(a,b)}</div></div>`:''}`;
   const prevDay=view.k==='Day'?Object.values(C).flat().map(r=>r[0]).filter(d=>d<a).sort().pop():'';
   if(!R.length)return part+top+`<div class="box"><h2>${a<=t&&t<=b?'Nothing sold yet':'Nothing was sold'}</h2>${prevDay?`<button class="go" style="margin-top:12px" data-day="${prevDay}">Open ${WD[wd(prevDay)]} ${short(prevDay)}</button>`:''}</div>`+owing();
   const card=total(R,r=>r[7]?r[4]:0),beers=total(R,r=>!r[7]&&r[3]==='Beer'&&r[5]>0?r[4]:0),sold=total(R,r=>r[3]==='Beer cards'&&!r[7]?r[4]:0);
@@ -184,7 +202,7 @@ function draw(){
   $('main').innerHTML=`<section><div class="pick"><div class="seg">${['Day','Week','Month'].map(k=>`<button data-k2="${k}" aria-pressed="${view.k===k}">${k}</button>`).join('')}</div><div class="step"><button data-step="-1" aria-label="Earlier">‹</button><b role="status">${title()}</b><button data-step="1" aria-label="Later" ${b>=t?'disabled':''}>›</button></div></div>${trouble?`<p class="note" role="alert">${esc(trouble)}</p>`:''}${lack().length?`<p class="foot">${trouble?'':'Getting the numbers…'}</p>`:report()}${at?`<p class="foot">From the till ${new Date(at).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}. This page only shows, it changes nothing.</p>`:''}</section>`}
 const dlg=$('dialog'),pop=h=>{dlg.innerHTML=h;if(!dlg.open)dlg.showModal()};
 /* A new day or a new kind of view. Months that are not here yet are fetched. */
-function show(v){view={...view,...v};if(view.d>thai())view.d=thai();all=false;trouble='';draw();if(lack().length)sync()}
+function show(v){view={...view,...v};if(view.d>thai())view.d=thai();all=false;allB=false;trouble='';draw();if(lack().length)sync()}
 function step(n){const[a,b]=span();show({d:n<0?add(a,-1):add(b,1)})}
 /* ----- log in ----- */
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -198,19 +216,19 @@ async function logIn(){
   const name=L.name.trim(),pin=L.pin;if(L.busy||pin.length<4)return;if(!name){L.msg='Type your name too.';loginDraw();return}
   A.dev=A.dev||hex(16);keep();L.busy=true;L.msg='';loginDraw();const r=await srv({do:'login',name,pin,dev:A.dev});L.busy=false;L.pin='';
   if(!r.ok){L.msg=r.off?'No contact. This page needs internet.':(r.error||'')+(r.wait?(r.error?' ':'')+'Too many wrong tries. Wait '+mins(r.wait)+'.':'')||'It did not work. Try again.';loginDraw();return}
-  A={dev:A.dev,name:r.name,token:r.token,until:Date.now()+r.left};keep();trouble='';C={};view={k:'Day',d:thai()};sync()}
-function out(msg){A={dev:A.dev,name:A.name};C={};tabs=[];keep();L={name:A.name||'',pin:'',msg:msg||'',busy:false};draw()}
+  A={dev:A.dev,name:r.name,token:r.token,until:Date.now()+r.left};keep();trouble='';C={};K={};B={};view={k:'Day',d:thai()};sync()}
+function out(msg){A={dev:A.dev,name:A.name};C={};K={};B={};box=null;tabs=[];keep();L={name:A.name||'',pin:'',msg:msg||'',busy:false};draw()}
 /* ----- get the numbers ----- */
 async function sync(){
   if(busy||!inNow())return;busy=true;draw();
   const need=lack().length?lack():months(),t=A.token,from=need[0]+'-01',to=add(add(need[need.length-1]+'-01',32).slice(0,8)+'01',-1);
   const r=await srv({do:'report',token:t,from,to});busy=false;if(A.token!==t)return;
-  if(r.ok&&Array.isArray(r.rows)){need.forEach(m=>C[m]=r.rows.filter(x=>x[0].startsWith(m)));tabs=r.tabs||[];begins=r.begins||0;test=!!r.test;at=Date.now();trouble=''}
+  if(r.ok&&Array.isArray(r.rows)){need.forEach(m=>C[m]=r.rows.filter(x=>x[0].startsWith(m)));need.forEach(m=>{K[m]=(r.costs||[]).filter(x=>x[0].startsWith(m));B[m]=(r.counts||[]).filter(x=>x[0].startsWith(m))});box=r.costs?{sum:r.box??null}:null;tabs=r.tabs||[];begins=r.begins||0;test=!!r.test;at=Date.now();trouble=''}
   else if(r.out)return out('Log in again.');
   else if(r.no){srv({do:'logout',token:t});return out('You do not have the reports. It needs Yes under Reports in Till Staff.')}
   else trouble=r.off?'No contact right now. Tap Sync to try again.':r.busy?'The till sheet does not answer. Try again in a while.':'Till Login must be updated before this page works.';
   draw();if(!trouble&&lack().length)sync()}
-const acts={sync,all:()=>{all=true;draw()},close:()=>dlg.close(),me:()=>pop(`<div class="row"><h2>${esc(A.name)}</h2><button class="sp" data-do="close">Close</button></div><p style="margin:12px 0">You are logged in until 04:00. The numbers are never stored on this device.</p><button class="go" data-do="out">Log out</button>`),out:()=>{srv({do:'logout',token:A.token});dlg.close();out()}};
+const acts={sync,allB:()=>{allB=true;draw()},all:()=>{all=true;draw()},close:()=>dlg.close(),me:()=>pop(`<div class="row"><h2>${esc(A.name)}</h2><button class="sp" data-do="close">Close</button></div><p style="margin:12px 0">You are logged in until 04:00. The numbers are never stored on this device.</p><button class="go" data-do="out">Log out</button>`),out:()=>{srv({do:'logout',token:A.token});dlg.close();out()}};
 document.addEventListener('click',ev=>{
   if(ev.target===dlg)return dlg.close();const x=ev.target.closest('button');if(!x)return;const d=x.dataset;
   if(d.k)key(d.k);else if(d.do)acts[d.do](d);else if(d.k2)show({k:d.k2});else if(d.step)step(+d.step);else if(d.day){show({k:'Day',d:d.day});scrollTo(0,0)}});
