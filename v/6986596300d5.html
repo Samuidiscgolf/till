@@ -459,7 +459,7 @@ const cardUnpaid=id=>openOf(id).some(l=>l.gives&&l.price>0);
    Sale price = on an item, for everybody, until it is taken away.
    League fees always have a fixed price. A row with a discount also keeps the normal price (full) and the reason (why). */
 const party=()=>{const p=D?.set?.party;return p&&p.price>0&&p.until>Date.now()?p:null};
-const partyOn=x=>{const p=party(),q=x.p;return !!p&&q.dept==='Bar'&&(q.cat==='Beer'||q.cat==='Spirits')&&!q.gives&&!q.bottle&&x.price>p.price},noStamp=x=>partyOn(x)&&!S.pc;
+const partyOn=x=>{const p=party(),q=x.p;return !!p&&q.dept==='Bar'&&(q.cat==='Beer'||q.cat==='Spirits')&&!q.gives&&!q.bottle&&x.price>p.price};
 /* A party goes past midnight: it ends at 08:00 the next morning. Started in the small hours it is still the same night. */
 const partyEnd=(t=Date.now())=>{const d=new Date(t-5*36e5);d.setDate(d.getDate()+1);d.setHours(8,0,0,0);return d.getTime()};
 const partyTo=p=>nice(p.until)+' '+clock(p.until);
@@ -514,12 +514,12 @@ function put(act,cust,item,qty,useCard,old){if(VAR[item].p.until&&qty>1){for(let
  const v=VAR[item],c=who(cust),s=cost(v),P=old?{price:old.price,...(old.why?{full:old.full,why:old.why}:{})}:priceFor(cust,item);
  const free=!v.p.gives&&P.price===0,late=!free&&s&&D.live.some(e=>e.act===act&&e.cust===cust&&e.gives);
  const row=(q,how)=>save(act,'line',{...(v.p.gives?{cid:act}:how==='card'&&late?{by:act,was:{cust,item,name:v.label,dept:v.p.dept,...P,how:'pay',stamps:0,gives:0,hold:0,at:takenAt||Date.now()}}:{}),cust,item,name:v.label,dept:v.p.dept,...(how==='card'?{price:P.full??P.price}:P),qty:q,how,stamps:how==='card'?s:0,gives:v.p.gives||0,hold:v.p.hold||0,...(takenAt?{taken:takenAt}:{}),...(v.p.def?.cost!=null?{cost:v.p.def.cost}:{}),...(v.p.until&&cust!=='w'?{mem:(t=>({s:memStart(c.mem||'',t),e:memEnd(v.p.until,c.mem||'',t)}))(dayOf(Date.now()))}:{})});
- const k=s&&useCard&&!free&&cust!=='w'&&!noStamp(v)&&old?.why!=='Party price'?Math.min(qty,Math.floor(c.bal/s)):0;
+ const k=s&&useCard&&!free&&cust!=='w'&&!party()&&old?.why!=='Party price'?Math.min(qty,Math.floor(c.bal/s)):0;
  if(k)row(k,'card');if(qty-k)row(qty-k,'pay');
  if(v.p.gives&&useCard&&cust!=='w')fill(act,cust,act);return free?0:qty-k}
 /* A new card also takes the drinks that already wait at full price on the tab, oldest first. A free drink stays free and takes no stamp.
    by = the card that pulled the drink in, was = the row as it was before, so the card can be taken away again. */
-function fill(act,cust,by){for(const l of openOf(cust)){const v=VAR[l.item],s=v?cost(v):0;if(!s||!l.price||l.why==='Party price')continue;const k=Math.min(l.qty,Math.floor(who(cust).bal/s));if(!k)continue;
+function fill(act,cust,by){if(party())return;for(const l of openOf(cust)){const v=VAR[l.item],s=v?cost(v):0;if(!s||!l.price||l.why==='Party price')continue;const k=Math.min(l.qty,Math.floor(who(cust).bal/s));if(!k)continue;
  save(act,'void',{refs:[l.id]});const base={cust,item:l.item,name:l.name,dept:l.dept,price:l.full??l.price,gives:0,taken:l.taken||when(l)};
  const {id:_,t:_t,act:_a,type:_y,qty:_q,...was}=l;save(act,'line',{...base,qty:k,how:'card',stamps:s,...(by?{by,was:{...was,at:when(l),d:discOf(cust,when(l))}}:{})});if(l.qty>k)save(act,'line',{...base,price:l.price,...(l.why?{full:l.full,why:l.why}:{}),qty:l.qty-k,how:'pay',stamps:0,at:when(l)})}}
 /* The card row, and the drinks it pulled in by itself. */
@@ -611,7 +611,7 @@ const baht=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('en-US')+' ฿',num=q=>{
 const b=(a,v,t,c='',x='')=>`<button data-a="${a}" data-v="${esc(v)}" class="${c}" ${x}>${t}</button>`;
 const over=c=>c.over?`<span class="warn">${num(c.over)} stamp${c.over>4?'s':''} too many used</span>`:'';
 const info=c=>{return [c.bal?left(c.bal):'No card',over(c),memWarn(c),isTab(c.id)?'Tab '+tabSum(c.id)+(tabAge(c.id)?' <span class="warn">'+tabAge(c.id)+'</span>':''):'',cardUnpaid(c.id)?'<span class="warn">Card not paid</span>':c.owed?'<span class="warn">Card not paid, on another device</span>':''].filter(Boolean).join('<br>')};
-const home=()=>{S.w=[];S.how=false;S.cur=S.front==='c'?'w':null;S.view='';S.want='';S.pick=S.pay=S.paper=S.dc=false;S.use=true;S.pc=false;S.dept='Most sold';S.find='';S.vp=null;S.sel=[];S.multi=false};
+const home=()=>{S.w=[];S.how=false;S.cur=S.front==='c'?'w':null;S.view='';S.want='';S.pick=S.pay=S.paper=S.dc=false;S.use=true;S.dept='Most sold';S.find='';S.vp=null;S.sel=[];S.multi=false};
 /* The tab of a tourist moves to a name before a beer card or a membership is added. */
 const newOne=(n,lg)=>{const go=()=>{const a=uid(),c=save(a,'customer',{name:n});if(lg)arrived(c.id,arrive(a,c.id));else A.open(c.id)};if(lg)late(n,'',go);else go()};
 const needName=v=>{S.want=v;S.pick=S.cur;S.view='people';S.msg=needWord(v)+' needs a name. Who is it for?'};
@@ -645,9 +645,9 @@ function leaveBox(){const el=$('lvb');el.hidden=!S.leave||!PV;if(el.hidden){el.i
  if(!el.contains(document.activeElement))el.querySelector('button').focus()}
 /* What waits is kept on the device, so it is still there if the till is closed, locked or loses power. */
 const WKEY='sdgtill-own1-wait';
-function waitKeep(){try{if(S.w.length)localStorage.setItem(WKEY,JSON.stringify({w:S.w,f:S.front,c:S.cur,s:S.sel,use:S.use,pc:!!S.pc,t:Date.now()}));else localStorage.removeItem(WKEY)}catch(e){}}
+function waitKeep(){try{if(S.w.length)localStorage.setItem(WKEY,JSON.stringify({w:S.w,f:S.front,c:S.cur,s:S.sel,use:S.use,t:Date.now()}));else localStorage.removeItem(WKEY)}catch(e){}}
 function waitBack(){let x;try{x=JSON.parse(localStorage.getItem(WKEY))}catch(e){}if(!x||!inNow()||S.w.length)return false;const w=(x.w||[]).filter(v=>VAR[v]),s=(x.s||[]).filter(who);if(!w.length||!F[x.f]||(x.c?!who(x.c):x.f!=='d'))return false;
- S.front=x.f;S.cur=x.c||null;S.w=w;S.use=x.use!==false;S.pc=!!x.pc;S.view='';if(!S.cur){S.multi=true;S.sel=s}S.t0=Date.now();S.msg='This was not saved, '+nice(x.t)+' '+clock(x.t)+'. Tap Done to save it, or − to take it away.';return true}
+ S.front=x.f;S.cur=x.c||null;S.w=w;S.use=x.use!==false;S.view='';if(!S.cur){S.multi=true;S.sel=s}S.t0=Date.now();S.msg='This was not saved, '+nice(x.t)+' '+clock(x.t)+'. Tap Done to save it, or − to take it away.';return true}
 /* What was tapped in for this person since the page was opened, said on the list after Done. */
 function saved(){const c=S.cur&&S.cur!=='w'&&who(S.cur);if(!c)return '';const m=new Map();D.lines.forEach(l=>{if(l.cust===c.id&&when(l)>=S.t0&&!l.taken&&!isFee(l))m.set(l.name,(m.get(l.name)||0)+l.qty)});return m.size?'✓ Saved for '+c.name+': '+[...m].map(([k,n])=>n+' × '+k).join(', ')+'.':''}
 const A={
@@ -655,7 +655,7 @@ const A={
  open(v){const from=S.pick,want=S.want;if(from&&who(v).tourist&&(want||openOf(from).some(l=>needs(l.item))||S.w.some(needs))){S.msg='A tourist without a name cannot have it. Choose a name, or type a new one.';return}
   if(from&&(openOf(from).some(l=>l.gives&&l.price)||S.w.some(x=>VAR[x].p.gives))&&cardStop([v],()=>A.open(v)))return;
   if(from){const L=[...openOf(from)].sort((x,y)=>(y.gives?1:0)-(x.gives?1:0)),a=uid(),gone=who(from)?.tourist&&!D.live.some(e=>e.cust===from&&(e.type==='line'||e.type==='pay')&&!L.includes(e));if(L.length||gone)save(a,'void',{refs:[...L.map(l=>l.id),...(gone?[from]:[])]});try{L.forEach(l=>{takenAt=l.taken||when(l);const n=again(l,v);put(a,v,l.item,l.qty,true,!l.gives&&l.why&&l.price<=n.price?l:n)})}finally{takenAt=0}}
-  S.t0=Date.now();S.cur=v;S.view='';S.pick=S.pay=S.paper=S.dc=false;S.use=true;S.pc=false;S.dept='Most sold';S.find='';S.vp=null;S.thanks=null;S.want='';if(want==='paper')S.paper=true;else if(want)A.add(want)},
+  S.t0=Date.now();S.cur=v;S.view='';S.pick=S.pay=S.paper=S.dc=false;S.use=true;S.dept='Most sold';S.find='';S.vp=null;S.thanks=null;S.want='';if(want==='paper')S.paper=true;else if(want)A.add(want)},
  back(){if(S.pick&&S.w.length){S.cur=S.pick;S.pick=false;S.want='';S.view='';return}const t=S.view?'':saved();home();if(t)S.msg=t},
  sort(){S.az=!S.az},
  someone(){S.view='people'},
@@ -744,7 +744,7 @@ const A={
  hide(v){const d=D.shop.find(p=>p.id===v).def;save(uid(),'item',{def:{...d,hidden:!d.hidden}});S.msg=d.name+(d.hidden?' is back in the till.':' is hidden from the till.')},
  again(v){const x=who(v).last;A.open(v);A.add(x)},
  rem(v){change(v,groups(S.cur)[v].qty-1)},
- use(){if(!party()){S.use=!S.use;return}if(S.pc){S.pc=false;S.use=false}else if(S.use)S.pc=true;else S.use=true},
+ use(){S.use=!S.use},
  pick(){S.pick=S.cur;S.want='';S.view='people'},
  paper(){if(who(S.cur).tourist){needName('paper');return}S.paper=!S.paper;S.dc=false},
  paperset(v){save(uid(),'paper',{cust:S.cur,q:+v});S.paper=false;S.msg=num(+v)+' added from the paper card. Now throw the paper card away.';if(S.use)fill(EV[EV.length-1].act,S.cur)},
@@ -770,7 +770,7 @@ const A={
   if(c.note&&!n){S.msg=c.n+': write '+c.note+' in the note first.';return}
   const dir=S.cm,t=(dir==='in'?'Put in ':'Take out ')+baht(a)+', '+c.n;sure(t+(n?' ('+n+')':''),()=>{save(uid(),'cash',{dir,cat:c.n,own:!!c.own,amount:a,note:n});S.ca=S.cn='';S.msg='✓ Saved. '+t+'.'})},
  count(){const raw=$('cc').value,a=Number(raw);if(raw===''||!Number.isInteger(a)||a<0||a>1000000){S.msg='Count all the cash and type the amount first.';return}
-  S.cc=a;sure('Save the count: '+baht(a)+' in the till',()=>{S.cc='';const x=expected(),d=a-x.sum;save(uid(),'count',{amount:a,expected:x.counted?x.sum:null});S.msg=!x.counted?'Saved. '+baht(a)+' is the starting cash.':d===0?'Saved. Exactly right.':'Saved. '+baht(Math.abs(d))+(d>0?' too much':' missing')+'. It should be '+baht(x.sum)+'.'})},
+  S.cc=a;const w=expected(),df=a-w.sum;sure('Save the count: '+baht(a)+' in the till'+(!w.counted?'':df?', '+baht(Math.abs(df))+(df>0?' too much':' missing'):', exactly right'),()=>{S.cc='';const x=expected(),d=a-x.sum;save(uid(),'count',{amount:a,expected:x.counted?x.sum:null});S.msg=!x.counted?'Saved. '+baht(a)+' is the starting cash.':d===0?'Saved. Exactly right.':'Saved. '+baht(Math.abs(d))+(d>0?' too much':' missing')+'. It should be '+baht(x.sum)+'.'})},
  paid(){const n=$('pn').value.trim().slice(0,60),raw=Number($('pa').value);if(!n||!(raw>=5)||raw>20000){S.msg='Type the name and the amount first.';return}
   const a=round10(raw),t='Give '+n+' '+baht(a)+(a!==raw?' (rounded from '+baht(raw)+')':'');S.pn=n;S.pa=raw;sure('League payout: '+t,()=>{save(uid(),'payout',{name:n,amount:a,typed:raw});S.pn=S.pa='';S.msg='✓ Saved. '+t+'.'})},
  cust(){S.custOn=!S.custOn},
@@ -1095,7 +1095,7 @@ function board(){const L=[...D.people.values()].filter(p=>p.id!=='w'&&shown(p)&&
 const picOf=p=>p.dept==='Shop'&&p.id!=='towel'?'pc-shop':'pc-'+p.id;
 /* The buttons to sell from: a search across everything, or one group at a time. */
 function sell(c){const vp=D.shop.find(p=>p.id===S.vp),P=D.products.filter(p=>!p.hidden&&!p.bottle),q=S.find.trim().toLowerCase(),st=n=>n>0?n+' left':'<span class="warn">None left</span>';
- const one=(v,name)=>{const x=VAR[v],s=cost(x),on=s&&!noStamp(x)&&(S.use||c.id==='x')&&c.bal>=s&&(c.id==='x'||priceFor(c.id,v,c.t).price>0);const pic=!name,t=esc(name||x.label)+`<small>${v==='card'&&c.id!=='x'&&discOf(c.id)>=100?'Not with 100% discount':on?num(s)+' stamp':priceHtml(priceFor(c.to||(c.id==='x'?'':c.id),v,c.t))}${x.p.dept==='Shop'||isLow(v)?', '+st(left0(v)):''}</small>`;return b('add',v,pic?`${picTag(x.p)}<span class="tx">${t}</span>`:t,(v==='card'?'hi ':'')+(pic?'tp':''))};
+ const one=(v,name)=>{const x=VAR[v],s=cost(x),on=s&&!party()&&(S.use||c.id==='x')&&c.bal>=s&&(c.id==='x'||priceFor(c.id,v,c.t).price>0);const pic=!name,t=esc(name||x.label)+`<small>${v==='card'&&c.id!=='x'&&discOf(c.id)>=100?'Not with 100% discount':on?num(s)+' stamp':priceHtml(priceFor(c.to||(c.id==='x'?'':c.id),v,c.t))}${x.p.dept==='Shop'||isLow(v)?', '+st(left0(v)):''}</small>`;return b('add',v,pic?`${picTag(x.p)}<span class="tx">${t}</span>`:t,(v==='card'?'hi ':'')+(pic?'tp':''))};
  if(q){const w=q.split(/\s+/),hit=P.flatMap(p=>p.variants).filter(v=>w.every(t=>(VAR[v.id].label+' '+VAR[v.id].p.cat).toLowerCase().includes(t)));
   return `<div class="grid">${hit.slice(0,30).map(v=>one(v.id)).join('')}</div>${hit.length?'':'<p>No item with that name.</p>'}`}
  const C_=[...new Set(P.map(p=>p.cat))].filter(c=>c!=='Discs'),cats=['Most sold',...C_];if(P.some(p=>p.cat==='Discs'))cats.splice(cats.indexOf('Snacks')+1||cats.length,0,'Discs');const show=S.dept==='Most sold'?TOP.map(i=>P.find(p=>p.id===i)).filter(Boolean):P.filter(p=>p.cat===S.dept);
@@ -1110,7 +1110,7 @@ function phBar(c,t,G){if(S.pay)return `<div class="phbar cr"><span>To pay <b>${b
 function order(c){const w=c.id==='w',G=groups(c.id),t=PV?PV.t:sum(openOf(c.id));
  const head=g=>g.l.how==='card'?'Sold tonight, on the beer card':w?'This sale':'On the tab',lines=(PV?waitRows(PV):'')+G.map((g,i)=>(i&&head(G[i-1])===head(g)?'':`<h3 class="lh">${head(g)}</h3>`)+`<div class="ln">${b('rem',i,'−','',`aria-label="Remove one ${esc(g.l.name)}"`)}<input type="number" inputmode="numeric" min="0" max="200" value="${g.qty}" data-n="${i}" aria-label="How many ${esc(g.l.name)}"><span>${esc(g.l.name)}${g.l.how==='card'?'<small>On card</small>':g.l.gives&&g.l.price?'<small class="warn">Not paid yet</small>':''}${g.l.how==='pay'&&g.l.why?`<small class="dsc">${esc(g.l.why)}</small>`:''}</span><span>${g.l.how==='card'?num(g.l.stamps*g.qty)+' st.':(g.l.why?`<small style="text-align:right"><s>${baht(g.l.full*g.qty)}</s></small>`:'')+baht(g.l.price*g.qty)}</span></div>`).join('')||(PV?'':'<p>Nothing yet. Tap a drink.</p>');
  const foot=PV?S.how?`<p style="margin:0 0 6px"><b>How do you pay?</b></p>${b('wcash','','Cash '+baht(t),'go wide')}${b('wtab','','Keep on tab','wide')}${b('wback','','← Back','wide')}`:w?b('wcash','','Pay now '+baht(t),'go wide')+b('pick','','Put on a name','wide'):doneBtn(PV,'wide')+(t&&!PV.money?b('wcash','','Pay now '+baht(t),'wide'):''):S.pay?`<p style="margin:0 0 6px">Cash received</p><div class="row">${[...new Set([t,500,1000,2000,3000])].filter(v=>v>=t).slice(0,4).map(v=>b('done',v,v===t?'Exact':baht(v),v===t?'yes':'')).join('')}</div>`:openOf(c.id).length?b(S.front==='d'&&!w&&t?'paynow':'pay','all|'+c.id,t?'Pay now '+baht(t):'Done','go wide')+(w?b('pick','','Put on a name','wide'):b('back','','Keep on tab','wide')):w?'':b('back','','Done','go wide');
- return `<div class="row oh">${S.front==='d'?b('back','','← Back<span class="wd"> to the list</span>','backb'):''}<h2>${esc(c.name)}</h2>${c.bal?`<b>${left(c.bal)}</b>`:''}${over(c)}${memText(c)?`<b>${memTag(c)}</b>`:''}<span class="sp"></span>${c.bal?b('use','',party()?S.pc?'Using beer card':S.use?'Party price '+baht(party().price):'Paying cash':S.use?'Using beer card':'Paying full price','',`aria-pressed="${S.use}"`):''}${b('dc','',discOf(c.id)?'Discount '+discOf(c.id)+'%':'Discount',discOf(c.id)?'hi':'',`aria-expanded="${!!S.dc}"`)}${w?'':b('paper','','Add paper card')}${w&&S.front==='c'||S.front==='d'?'':b('back','','Back')}</div>
+ return `<div class="row oh">${S.front==='d'?b('back','','← Back<span class="wd"> to the list</span>','backb'):''}<h2>${esc(c.name)}</h2>${c.bal?`<b>${left(c.bal)}</b>`:''}${over(c)}${memText(c)?`<b>${memTag(c)}</b>`:''}<span class="sp"></span>${c.bal&&!party()?b('use','',S.use?'Using beer card':'Paying full price','',`aria-pressed="${S.use}"`):''}${b('dc','',discOf(c.id)?'Discount '+discOf(c.id)+'%':'Discount',discOf(c.id)?'hi':'',`aria-expanded="${!!S.dc}"`)}${w?'':b('paper','','Add paper card')}${w&&S.front==='c'||S.front==='d'?'':b('back','','Back')}</div>
  ${S.dc?discBox(c):''}${S.paper?`<div class="tick" style="margin-top:12px"><b>How many stamps are left on the paper card?</b><div class="row" style="margin-top:8px">${Array.from({length:12},(_,i)=>b('paperset',(i+1)*4,i+1)).join('')}</div></div>`:''}
  <div class="ord"><div><input id="find" value="${esc(S.find)}" aria-label="Find item" placeholder="Find item" autocomplete="off" style="width:100%;margin-top:12px"><div id="sell">${sell(PV?{...c,bal:PV.bal}:c)}</div></div><div class="tick" style="margin-top:12px"><div class="tot"><span>To pay</span><span>${baht(t)}</span></div>${tabAge(c.id)?`<p class="warn" style="margin:0 0 8px">Open tab ${tabAge(c.id)}</p>`:''}${foot}<div class="lines">${lines}</div>${S.front==='d'?feeBox(c):''}</div></div>${phBar(c,t,G)}`}
 /* No in the column "Sees all" in Till Staff: Today and Receipts show only what this person sold or took money for. Without the column everyone sees all. */
@@ -1185,7 +1185,7 @@ function pay1(){const c=who(S.cur),o=S.only,L=part(c.id,o),t=sum(L),both=part(c.
  <table>${groupLines(L).map(i=>`<tr><td>${i.qty} × ${esc(i.name)}${dsc(i)}</td><td class="r">${baht(i.price*i.qty)}</td></tr>`).join('')}<tr><th>To pay</th><th class="r">${baht(t)}</th></tr></table><p>Cash received</p><div class="row">${[...new Set([t,500,1000,2000,3000])].filter(v=>v>=t).slice(0,4).map(v=>b('done',v,v===t?'Exact '+baht(t):baht(v),v===t?'big yes':'big')).join('')}</div>`}
 /* One drink for every chosen name, saved as one step. */
 function round(){const L=waitFor();if(!L.length){S.msg='Tap one or more names first.';return ''}
- const a=uid(),T=waits(),use=S.use,P=preview();ring(a,L);S.got=S.cs=L;S.csAct=a;S.sel=[];S.w=[];S.how=false;S.multi=false;S.use=true;S.pc=false;S.dept='Most sold';
+ const a=uid(),T=waits(),use=S.use,P=preview();ring(a,L);S.got=S.cs=L;S.csAct=a;S.sel=[];S.w=[];S.how=false;S.multi=false;S.use=true;S.dept='Most sold';
  return '✓ '+T.map(([v,q])=>q+' '+VAR[v].label).join(', ')+': '+L.map(id=>{const E=D.live.filter(e=>e.act===a&&e.cust===id&&e.type==='line'),p=E.filter(e=>e.how==='pay'&&e.price>0);return who(id).name+' ('+([E.some(e=>e.how==='card')?left(who(id).bal):'',p.length?(use&&p.some(e=>cost(VAR[e.item]))?'no stamps':'on the tab'):''].filter(Boolean).join(', ')||'free')+')'}).join(', ')+'.'+(P.none.length?' The till says there is no '+P.none.join(', ')+' left. Check the shelf.':'')}
 function leagueNight(){return S.lv==='end'?`<div class="row" style="margin-bottom:10px"><h2>Payout and tabs</h2><span class="sp"></span>${b('lv','list','← Back<span class="wd"> to the list</span>','backb')}</div>${soonBox()}${nightEnd(players())}`:!started()||S.lgOn?startNight():nightList(inOrder(players()))}
 /* Everyone who is here, and below them the ones who have not come yet. */
@@ -1259,10 +1259,12 @@ function list(){const by=seesAll()&&S.kind!=='check'?S.by:null,byId=D.byId,nameO
  const nOf=u=>{const on=e=>day(when(e))===days[i][0]&&!D.dead.has(e.id),P=pays0.filter(x=>on(x.e)&&(!u||soldOn(x.e).includes(u))),C=cards0.filter(x=>on(x.e)&&(!u||x.e.u===u)),has=new Set(P.map(x=>x.e.cust));return S.kind==='card'?C.length:P.length+new Set(C.filter(x=>!has.has(x.e.cust)).map(x=>x.e.cust)).size},N=nOf('');
  return `<div class="row"><h2>${seesAll()?'Receipts':'Your receipts'}</h2><span class="sp"></span>${b('list','','Back')}</div>
  <div class="row" style="margin:12px 0">${tab('pay','Receipts')}${tab('card','Beer card drinks')}${tab('check','⚑ To check ('+marks()+')')}${chk?'':`<span class="sp"></span>${b('goday',days[i-1]?.[0]||'','◀','',(i?'':'disabled ')+'aria-label="Earlier day"')}<b>${nice(days[i][1])}</b>${b('goday',days[i+1]?.[0]||'','▶','',(i<days.length-1?'':'disabled ')+'aria-label="Later day"')}`}</div>${who_.length>1||by?`<div class="row" style="margin:0 0 12px"><b>Sold by</b>${['',...who_].map(u=>b('by',u,esc(u||'Everyone')+` <b>${nOf(u)}</b>`,(by||'')===u?'hi':'',`aria-pressed="${(by||'')===u}"`)).join('')}</div>`:!chk&&N?`<p style="margin:0 0 12px"><b>${N}</b> ${S.kind==='card'?(N===1?'line':'lines'):N===1?'receipt':'receipts'}</p>`:''}${rows||`<p>${chk?'Nothing to check.':by?esc(by)+' sold nothing on this day.':'Nothing on this day.'}</p>`}`}
+function shouldBe(){const x=expected(),out=D.live.reduce((t,e)=>e.type==='count'?0:e.type==='payout'||e.type==='cash'&&e.dir==='out'?t+e.amount:t,0);
+ return (x.counted?`<div class="tick" style="margin:0 0 12px"><div class="row"><b>Should be in the till</b><span class="sp"></span><b id="sb" style="font-size:28px">${baht(x.sum)}</b></div></div>`:'')+`<div class="ask" style="margin:0 0 12px"><b>Did you take out any money today that is not written in?</b><p style="margin:4px 0 8px">${out?'Written in since the last count: '+baht(out)+' out.':'Nothing is written in since the last count.'}</p>${b('mode','out','Write it in now')}</div>`}
 function cash(){const m=S.cm||'out',tab=(v,t)=>b('mode',v,t,m===v?'hi':'',`aria-pressed="${m===v}"`);let body;
  if(m==='league')body=payout();
  else if(m==='count'){const L=D.live.filter(e=>e.type==='count').slice(-10).reverse();
-  body=`<p>Count all the cash in the till and type what you really have. Do this every morning and evening.</p>${notYet()?`<p class="warn">Not handed over yet: ${esc(notYet())}. Get that money first, then count.</p>`:''}<div class="row"><input id="cc" value="${esc(S.cc||'')}" type="number" inputmode="numeric" min="0" aria-label="Counted cash in baht" placeholder="Counted cash" style="width:170px">${b('count','','Save count','go')}</div>
+  body=`<p>Count all the cash in the till and type what you really have. Do this every morning and evening.</p>${shouldBe()}${notYet()?`<p class="warn">Not handed over yet: ${esc(notYet())}. Get that money first, then count.</p>`:''}<div class="row"><input id="cc" value="${esc(S.cc||'')}" type="number" inputmode="numeric" min="0" aria-label="Counted cash in baht" placeholder="Counted cash" style="width:170px">${b('count','','Save count','go')}</div>
   <table><tr><th>Count</th><th class="r">Counted</th><th class="r">Difference</th></tr>${L.map(e=>`<tr><td>${nice(e.t)} ${clock(e.t)}</td><td class="r">${baht(e.amount)}</td><td class="r">${e.expected==null?'Start':e.amount===e.expected?'0 ฿':(e.amount>e.expected?'+':'−')+baht(Math.abs(e.amount-e.expected))}</td></tr>`).join('')||'<tr><td colspan="3">No count yet.</td></tr>'}</table>`}
  else{const L=D.live.filter(e=>e.type==='cash'&&today(e.t)).reverse();
   body=`<p>${m==='out'?'Money you take out of the till.':'Money you put into the till that is not a sale.'} Type the amount, then tap what it is for.</p>
@@ -1522,7 +1524,7 @@ function stockShare(){if(SR.from){const n=stockNews().length;return `<p>Shared b
  return `<div class="tick" style="margin-bottom:12px"><b>Counted on this device only</b><p style="margin:4px 0 8px">${SR.want?'Sharing starts as soon as there is contact.':sState==='ok'?'Share it from the device with the right numbers. Then all devices count together.':sState==='old'?'The login script must be updated before the stock can be shared.':'No contact yet. The stock can be shared when there is internet.'}</p>${sState==='ok'&&!SR.want?b('stockall','','Use these numbers on all devices','go'):''}</div>`}
 /* The Sync button: sends and fetches everything now, and loads a new version of the till if there is one.
    Sharing also goes by itself all the time. version.txt lies beside the page and holds the number of the newest version. */
-const BUILD='4ff221e448ec',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
+const BUILD='6986596300d5',AFTER='sdgtill-own1-after',GOT='sdgtill-own1-got';let syOn=false,syGet=false,syNew=false,sySince=0,syDone=0,syFail=0;
 function syLook(){const el=$('sy');if(!el)return;const n=syOn?0:untold();sySince=n?sySince||Date.now():0;const late=n&&Date.now()-sySince>15e3,done=Date.now()-syDone<4e3;
  el.disabled=syOn;el.className=syNew&&!syOn?'new':'';el.textContent=syGet?'Getting it…':syOn?'Syncing…':done?'Sync ✓':Date.now()-syFail<4e3?'No contact':syNew?'New version':late?'Sync '+n:'Sync';el.setAttribute('aria-label',late&&!syOn?`Sync, ${n} not shared yet`:el.textContent)}
 /* Something is begun but not saved: then the page must not be loaded again. What is on a tab or in a quick sale is always saved. */
