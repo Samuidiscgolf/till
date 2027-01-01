@@ -135,11 +135,14 @@ function people(){
     return{name:r.n.replace(/\s+/g,' '),rows,cur,nxt,r,st,pdga:rows.map(x=>x.g).find(Boolean)||'',owe:rows.reduce((s,x)=>s+(unpaid(x)||(x.left>0?x.left:0)),0)};
   }).sort((x,y)=>x.name.localeCompare(y.name));
 }
-const toRemind=()=>P.filter(p=>p.st==='soon'||p.st==='expired'&&left(p.r.e)>=-30).sort((x,y)=>x.r.e<y.r.e?-1:x.r.e>y.r.e?1:x.name.localeCompare(y.name));
+/* Year members come first: they are more likely to renew than someone who was here for a month. */
+const isYear=p=>/year/i.test(p.r.k);
+const toRemind=()=>P.filter(p=>p.st==='soon'||p.st==='expired'&&left(p.r.e)>=-30).sort((x,y)=>isYear(y)-isYear(x)||(x.r.e<y.r.e?-1:x.r.e>y.r.e?1:x.name.localeCompare(y.name)));
 const when=p=>p.st==='wait'?'Not a member until all of it is paid':!p.st?'No end date in the sheet':p.st==='lifetime'?'No end date':p.st==='upcoming'?'From '+show(p.r.s):p.st==='expired'?'Ended '+show(p.r.e):'Until '+show(p.r.e);
 const pill=p=>`<span class="pill ${p.st}">${p.st==='soon'?(left(p.r.e)?days(left(p.r.e))+' left':'Last day'):NAMES[p.st]||'Check'}</span>`;
 const inits=n=>esc(n.replace(/[^\p{L}\s]/gu,'').trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase());
 const row=(p,extra='')=>`<button class="m" data-do="open" data-n="${esc(p.name)}"><span class="av">${inits(p.name)}</span><span><b>${esc(p.name)}</b><small>${esc(p.r.k)}. ${when(p)}</small>${p.owe?`<small class="owe">${baht(p.owe)} left to pay</small>`:''}${extra}</span><span class="r">${pill(p)}</span></button>`;
+const remList=(R,c)=>R.length?[['Year members',R.filter(isYear)],[R.some(p=>/week/i.test(p.r.k))?'Month and week members':'Month members',R.filter(p=>!isYear(p))]].map(([t,l])=>l.length?`<h3 class="grp">${t}</h3><div class="${c}">${l.map(p=>row(p,A.data.swine?.[p.name]?`<small>${esc(A.data.swine[p.name])}</small>`:'')).join('')}</div>`:'').join(''):'<p class="yes grp">Nobody to remind right now.</p>';
 /* ----- pages ----- */
 const soldRow=s=>`<div class="rem"><div><b>${esc(s.i)}${s.q>1?' × '+s.q:''}, ${baht(+s.a||0)}</b><small>${/^\d{4}-\d\d-\d\d /.test(s.t)?show(s.t.slice(0,10))+' at '+s.t.slice(11):esc(s.t)}, receipt ${esc(s.r)}.${s.n?' Name on the receipt: '+esc(s.n):' No name on the receipt.'}</small></div></div>`;
 const missing=()=>(A.data?.sold||[]).filter(s=>s.miss);
@@ -161,9 +164,7 @@ members(){
   const n=k=>k==='all'?P.length:P.filter(p=>p.st===k).length;
   return`<section><div class="box"><input id="q" type="search" placeholder="Find a member" aria-label="Find a member" value="${esc(S.q)}"><div class="chips">${[['all','Everyone'],...Object.entries(NAMES)].map(([k,l])=>`<button data-f="${k}" aria-pressed="${S.f===k}">${l} ${n(k)}</button>`).join('')}</div><div class="list cols" id="hits">${hits()}</div></div></section>`},
 remind(){
-  const R=toRemind(),g=[['Already ended',p=>p.st==='expired']],months=[...new Set(R.filter(p=>p.st==='soon').map(p=>p.r.e.slice(0,7)))];
-  months.forEach(m=>g.push(['Ends in '+LONG[m.slice(5)-1],p=>p.st==='soon'&&p.r.e.startsWith(m)]));
-  return`<section><div class="box"><h2>Who to remind</h2><small>Ends within 30 days, or ended in the last 30 days.</small>${R.length?g.map(([t,f])=>{const l=R.filter(f);return l.length?`<h3 class="grp">${t}</h3><div class="list cols">${l.map(p=>row(p,A.data.swine?.[p.name]?`<small>${esc(A.data.swine[p.name])}</small>`:'')).join('')}</div>`:''}).join(''):'<p class="yes grp">Nobody to remind right now.</p>'}</div></section>`},
+  return`<section><div class="box"><h2>Who to remind</h2><small>Ends within 30 days, or ended in the last 30 days. Year members first.</small>${remList(toRemind(),'list cols')}</div></section>`},
 sold(){const T=(A.data?.sold||[]).filter(s=>!s.miss).slice(0,30);return`<section><div class="box"><h2>Sold in Loyverse</h2><h3 class="grp">Needs a name</h3><div class="list cols">${waiting()}</div><h3 class="grp">Already in the member list</h3><div class="list cols">${T.map(soldRow).join('')||'<p>Nothing yet.</p>'}</div></div></section>`}
 };
 const plain=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
